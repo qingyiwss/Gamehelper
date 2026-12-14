@@ -45,6 +45,14 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
         private static readonly int[] LeftPanelCoopPath = { 22 };
         private static readonly int[] RightPanelCoopPath = { 23 };
 
+        // Controller mode hangs the map viewports off a different parent than the keyboard tree.
+        // Children of ControllerModeMapParentPtr: [0] HUD container, [1] large map (only visible
+        // with the large map open), [2] minimap viewport (top-right, ~535x402), [3]/[4] other HUD.
+        // Reading GameUi->[6] there resolves to a 0x0 HUD container, which silently disables every
+        // map overlay (Radar terrain/paths/icons, and anything else that gates on LargeMap.IsVisible).
+        private static readonly int[] ControllerLargeMapChildPath = { 1 };
+        private static readonly int[] ControllerMiniMapChildPath = { 2 };
+
         private static readonly int[] TempleConsoleChildPath = { 64, 0 };
         private const int AtlasMapCacheRefreshFrames = 20;
         private const int AtlasNodeBiomeIdOffset = 0x2F6;
@@ -523,7 +531,7 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
             var data1 = reader.ReadMemory<ImportantUiElementsOffsets>(Core.GHSettings.IsTaiwanClient ? this.Address - 0x08 : this.Address);
             if (Core.GHSettings.EnableControllerMode)
             {
-                this.UpdateMapAddresses(ResolveChildAddress(this.Address, [6]));
+                this.UpdateControllerMapAddresses(data1.ControllerModeMapParentPtr);
                 this.UpdateWorldMapPanelAddresses(ResolveChildAddress(this.Address, [23]), ResolveChildAddress(this.Address, [26]));
                 if (this.IsCoopMode())
                 {
@@ -604,6 +612,23 @@ namespace GameHelper.RemoteObjects.States.InGameStateObjects
 
             var count = data.ChildrensPtr.TotalElements(IntPtr.Size);
             return count is > 0 and <= 1000 ? (int)count : 0;
+        }
+
+        private void UpdateControllerMapAddresses(IntPtr mapParentPtr)
+        {
+            var parent = ValidUiElementOrZero(mapParentPtr);
+            var largeMap = ResolveChildAddress(parent, ControllerLargeMapChildPath);
+            var miniMap = ResolveChildAddress(parent, ControllerMiniMapChildPath);
+            if (largeMap == IntPtr.Zero || miniMap == IntPtr.Zero)
+            {
+                // Fall back to the keyboard layout so an unexpected controller tree at least keeps
+                // the previous behaviour instead of dropping both viewports on the floor.
+                this.UpdateMapAddresses(ResolveChildAddress(this.Address, [6]));
+                return;
+            }
+
+            this.LargeMap.Address = largeMap;
+            this.MiniMap.Address = miniMap;
         }
 
         private void UpdateMapAddresses(IntPtr mapParent)

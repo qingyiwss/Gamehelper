@@ -1,0 +1,16 @@
+{
+  "lt.league_hint": "价格按此 poe.ninja 赛季精确获取。",
+  "lt.custom_league": "手动输入赛季名称",
+  "lt.custom_league_hint": "请输入 poe.ninja API 使用的名称，带空格（如 \"Runes of Aldur\"），而不是网页地址里的标识\n（如 \"runesofaldur\"），后者 API 会返回空结果。",
+  "lt.league_softcore": "软核",
+  "lt.league_hardcore": "硬核",
+  "lt.refresh_leagues": "刷新赛季列表",
+  "lt.leagues_loading": "正在加载赛季列表…",
+  "lt.leagues_offline_cached": "离线 — 使用缓存列表（{0} 前）",
+  "lt.leagues_offline_builtin": "离线 — 使用内置列表",
+  "lt.leagues_ok": "{0} 个赛季，{1} 前更新",
+  "lt.league_adopted": "赛季 \"{0}\" 已从 poe.ninja 消失，已切换到 \"{1}\"。",
+  "lt.status_zero_rows": "poe.ninja 有响应，但此赛季没有数据。请检查赛季名：必须是带空格的 API 名称\n（如 \"Runes of Aldur\"），而不是网页标识（\"runesofaldur\"）。",
+  "lt.divine_rate": "1 神圣 = {0:F2} 崇高",
+  "plugin.description": "统计每张地图的掉落与收益，并用 poe.ninja 价格实时估值。"
+}

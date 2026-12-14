@@ -95,6 +95,7 @@ namespace GameHelper.Localization
 
         private IReadOnlyDictionary<string, string> LoadResources(OverlayLanguage language)
         {
+            var merged = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var languageCode in OverlayLocalization.LanguageCodes(language))
             {
                 var path = Path.Combine(this.localizationDirectory, $"{languageCode}.json");
@@ -106,8 +107,14 @@ namespace GameHelper.Localization
                 try
                 {
                     var content = File.ReadAllText(path);
-                    return JsonConvert.DeserializeObject<Dictionary<string, string>>(content) ??
-                           new Dictionary<string, string>(StringComparer.Ordinal);
+                    var parsed = JsonConvert.DeserializeObject<Dictionary<string, string>>(content);
+                    if (parsed != null)
+                    {
+                        foreach (var pair in parsed)
+                        {
+                            merged[pair.Key] = pair.Value;
+                        }
+                    }
                 }
                 catch (IOException ex)
                 {
@@ -119,7 +126,7 @@ namespace GameHelper.Localization
                 }
             }
 
-            return new Dictionary<string, string>(StringComparer.Ordinal);
+            return merged;
         }
     }
 }
