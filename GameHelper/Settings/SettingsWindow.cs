@@ -142,7 +142,7 @@ namespace GameHelper.Settings
 
             foreach (var container in enabledPlugins)
             {
-                DrawNavigationItem(PluginPageId(container.Name), container.Name);
+                DrawNavigationItem(PluginPageId(container.Name), PluginName(container.Name));
             }
         }
 
@@ -186,7 +186,7 @@ namespace GameHelper.Settings
             {
                 var description = selectedPlugin.Plugin.GetDescription();
                 ImGuiTheme.SectionHeader(
-                    selectedPlugin.Name,
+                    PluginName(selectedPlugin.Name),
                     string.IsNullOrWhiteSpace(description) ? null : description);
                 selectedPlugin.Plugin.DrawSettings();
                 return;
@@ -210,6 +210,12 @@ namespace GameHelper.Settings
         }
 
         private static string PluginPageId(string pluginName) => $"plugin:{pluginName}";
+
+        /// <summary>
+        ///     Gets the translated display name of a plugin. The assembly name itself is never
+        ///     translated because plugin folders, config keys and conflict rules depend on it.
+        /// </summary>
+        private static string PluginName(string pluginName) => L.T($"plugin.name.{pluginName}", pluginName);
 
         private static bool DrawTitleBarHideButton()
         {
@@ -324,7 +330,7 @@ namespace GameHelper.Settings
                 ImGui.TableNextRow();
                 ImGui.TableNextColumn();
                 ImGui.AlignTextToFramePadding();
-                ImGui.Text(container.Name);
+                ImGui.Text(PluginName(container.Name));
 
                 ImGui.TableNextColumn();
                 ImGui.AlignTextToFramePadding();

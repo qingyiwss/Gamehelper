@@ -186,6 +186,7 @@ namespace GameHelper.Localization
 
         private static IReadOnlyDictionary<string, string> LoadResources(OverlayLanguage language)
         {
+            var merged = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var languageCode in LanguageCodes(language))
             {
                 var path = Path.Combine(AppContext.BaseDirectory, "Localization", $"{languageCode}.json");
@@ -197,8 +198,14 @@ namespace GameHelper.Localization
                 try
                 {
                     var content = File.ReadAllText(path);
-                    return JsonConvert.DeserializeObject<Dictionary<string, string>>(content) ??
-                           new Dictionary<string, string>(StringComparer.Ordinal);
+                    var parsed = JsonConvert.DeserializeObject<Dictionary<string, string>>(content);
+                    if (parsed != null)
+                    {
+                        foreach (var pair in parsed)
+                        {
+                            merged[pair.Key] = pair.Value;
+                        }
+                    }
                 }
                 catch (IOException ex)
                 {
@@ -210,7 +217,7 @@ namespace GameHelper.Localization
                 }
             }
 
-            return new Dictionary<string, string>(StringComparer.Ordinal);
+            return merged;
         }
 
         /// <summary>
@@ -236,7 +243,7 @@ namespace GameHelper.Localization
         /// </summary>
         public static IReadOnlyList<string> LanguageCodes(OverlayLanguage language) => language switch
         {
-            _ => new[] { LanguageCode(language) },
+            _ => new[] { LanguageCode(language), LanguageCode(language) + ".user" },
         };
     }
 }

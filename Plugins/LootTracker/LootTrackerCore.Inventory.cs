@@ -354,7 +354,36 @@ namespace LootTracker
                 return true;
             }
 
-            return TryGetExperienceBarRectByReflection(out pos, out size);
+            if (TryGetExperienceBarRectByReflection(out pos, out size))
+            {
+                return true;
+            }
+
+            return TryGetControllerFallbackRect(out pos, out size);
+        }
+
+        // Controller mode swaps the whole HUD tree, so walking GameUi by the keyboard fingerprints never
+        // reaches the experience bar and this method (the anchor for the map strip, the compact bar and
+        // the pickup toasts) reports failure forever — the plugin then draws nothing at all. There is no
+        // panel covering the screen in that case, so synthesize the strip's geometry from the viewport
+        // instead: same width the game uses (961.7px at 2560 wide, centred), 22.3px tall, a few px off
+        // the bottom edge. Gated on no large panel being open so the original hide-on-panel behaviour
+        // survives wherever IsLargePanelOpen can still see the panel.
+        private static bool TryGetControllerFallbackRect(out System.Numerics.Vector2 pos, out System.Numerics.Vector2 size)
+        {
+            pos = default;
+            size = default;
+            if (!Core.GHSettings.EnableControllerMode || IsLargePanelOpen())
+            {
+                return false;
+            }
+
+            var io = ImGui.GetIO();
+            float w = System.Math.Min(961.7f, io.DisplaySize.X * 0.5f);
+            const float h = 22.3f;
+            size = new System.Numerics.Vector2(w, h);
+            pos = new System.Numerics.Vector2((io.DisplaySize.X - w) * 0.5f, io.DisplaySize.Y - h - 12f);
+            return true;
         }
 
         // Fallback: a fork whose ImportantUiElements exposes ExperienceBar (its UiElementBase already
