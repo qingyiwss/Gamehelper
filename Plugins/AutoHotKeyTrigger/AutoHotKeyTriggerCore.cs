@@ -9,6 +9,7 @@ namespace AutoHotKeyTrigger
     using System.IO;
     using System.Linq;
     using System.Numerics;
+    using System.Reflection;
     using ClickableTransparentOverlay.Win32;
     using Coroutine;
     using GameHelper;
@@ -42,9 +43,35 @@ namespace AutoHotKeyTrigger
         private bool stopShowingAutoQuitWarning = false;
 
         private string SettingPathname => Path.Join(this.DllDirectory, "config", "settings.txt");
+
+        /// <summary>
+        ///     Full path of the latest profile file that failed to deserialize, or null when the
+        ///     last load succeeded. Shown in Debug Mode so a broken profile is not silent.
+        /// </summary>
+        internal static string? LastProfileLoadError { get; private set; }
+
         private bool ShouldExecuteAutoQuit =>
             this.Settings.EnableAutoQuit &&
             this.Settings.AutoQuitCondition.Evaluate();
+
+        /// <summary>
+        ///     Maps the short assembly name written into settings.txt back to the assembly this
+        ///     plugin was loaded from, because that assembly lives in a collectible load context
+        ///     that the default Newtonsoft binder cannot see.
+        /// </summary>
+        private sealed class PluginTypeBinder : Newtonsoft.Json.Serialization.DefaultSerializationBinder
+        {
+            /// <inheritdoc />
+            public override Type BindToType(string assemblyName, string typeName)
+            {
+                if (assemblyName == "AutoHotKeyTrigger")
+                {
+                    return typeof(AutoHotKeyTriggerCore).Assembly.GetType(typeName) ?? Type.GetType(typeName, throwOnError: true)!;
+                }
+
+                return base.BindToType(assemblyName, typeName);
+            }
+        }
 
         /// <inheritdoc />
         public override void DrawSettings()
@@ -196,6 +223,14 @@ namespace AutoHotKeyTrigger
                         ImGui.Separator();
                         ImGui.TextWrapped(this.PluginText.F("debug.issues", "Issues: {0}", this.debugMessage));
                     }
+
+                    ImGui.Separator();
+                    var playerEntity = Core.States.InGameStateObject.CurrentAreaInstance.Player;
+                    var lifeOk = playerEntity.TryGetComponent<Life>(out var diagLife);
+                    ImGui.TextWrapped($"Diag: state={Core.States.GameCurrentState} fg={Core.Process.Foreground} " +
+                        $"life={(lifeOk ? diagLife.Health.CurrentInPercent() + "%" : "missing")} " +
+                        $"profile={(string.IsNullOrEmpty(this.Settings.CurrentProfile) ? "<none>" : this.Settings.CurrentProfile)}");
+                    ImGui.TextWrapped($"Profile file: {this.SettingPathname} | load error: {LastProfileLoadError ?? "<none>"}");
                 }
 
                 ImGui.End();
@@ -401,12 +436,29 @@ namespace AutoHotKeyTrigger
             if (File.Exists(this.SettingPathname))
             {
                 var content = File.ReadAllText(this.SettingPathname);
-                this.Settings = JsonConvert.DeserializeObject<AutoHotKeyTriggerSettings>(
-                    content,
-                    new JsonSerializerSettings
-                    {
-                        TypeNameHandling = TypeNameHandling.Auto
-                    }) ?? new AutoHotKeyTriggerSettings();
+                AutoHotKeyTriggerSettings? loaded = null;
+                try
+                {
+                    loaded = JsonConvert.DeserializeObject<AutoHotKeyTriggerSettings>(
+                        content,
+                        new JsonSerializerSettings
+                        {
+                            TypeNameHandling = TypeNameHandling.Auto,
+                            // Plugins load in a collectible AssemblyLoadContext, so Newtonsoft's
+                            // default binder cannot resolve "AutoHotKeyTrigger, ..." to our own
+                            // assembly and throws NotSupportedException. Resolve our types by hand
+                            // and let everything else fall back to the default binder.
+                            SerializationBinder = new PluginTypeBinder(),
+                        });
+                }
+                catch (Exception ex)
+                {
+                    LastProfileLoadError = $"{ex.GetType().Name}: {ex.Message}";
+                    Console.WriteLine($"[AutoHotKeyTrigger] Failed to load '{this.SettingPathname}': {ex}");
+                }
+
+                this.Settings = loaded ?? new AutoHotKeyTriggerSettings();
+                LastProfileLoadError ??= loaded == null ? "settings.txt deserialized to null" : null;
             }
             else
             {
