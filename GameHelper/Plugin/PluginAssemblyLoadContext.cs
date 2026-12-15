@@ -13,6 +13,7 @@
             {
                 [typeof(IPCore).Assembly.GetName().Name!] = typeof(IPCore).Assembly,
                 [typeof(GameProcessDetails).Assembly.GetName().Name!] = typeof(GameProcessDetails).Assembly,
+                [typeof(ClickableTransparentOverlay.Overlay).Assembly.GetName().Name!] = typeof(ClickableTransparentOverlay.Overlay).Assembly,
             };
 
         private readonly AssemblyDependencyResolver resolver;
