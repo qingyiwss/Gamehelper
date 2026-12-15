@@ -9,9 +9,11 @@ namespace GameHelper.Plugin
     using System.IO;
     using System.Linq;
     using System.Reflection;
+    using System.Runtime.InteropServices;
     using System.Threading.Tasks;
     using Coroutine;
     using CoroutineEvents;
+    using ClickableTransparentOverlay.Win32;
     using CTOUtils = ClickableTransparentOverlay.Win32.Utils;
     using Settings;
     using Ui;
@@ -28,6 +30,9 @@ namespace GameHelper.Plugin
     {
         private const int MaxUnloadGcAttempts = 10;
         private static bool disableRendering = false;
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
         private static readonly Dictionary<string, PluginMetadata> PluginMetadataByName =
             new(StringComparer.OrdinalIgnoreCase);
         private static readonly List<PendingPluginUnload> PendingPluginUnloads = new();
@@ -616,7 +621,10 @@ namespace GameHelper.Plugin
             while (true)
             {
                 yield return new Wait(GameHelperEvents.OnRender);
-                if (CTOUtils.IsKeyPressedAndNotTimeout(Core.GHSettings.DisableAllRenderingKey))
+                // 仅当叠加层窗口是前台窗口时才响应热键，避免在浏览器/编辑器里按 F9 误关所有插件绘制。
+                var overlayHandle = Core.Overlay.Handle;
+                if (overlayHandle != IntPtr.Zero && GetForegroundWindow() == overlayHandle &&
+                    CTOUtils.IsKeyPressedAndNotTimeout(Core.GHSettings.DisableAllRenderingKey))
                 {
                     disableRendering = !disableRendering;
                 }
