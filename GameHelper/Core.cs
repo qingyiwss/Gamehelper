@@ -12,6 +12,7 @@ namespace GameHelper
     using Coroutine;
     using CoroutineEvents;
     using GameHelper.Cache;
+    using GameOffsets;
     using ImGuiNET;
     using RemoteObjects;
     using Settings;
@@ -239,7 +240,21 @@ namespace GameHelper
             while (true)
             {
                 yield return new Wait(Process.OnStaticAddressFound);
-                States.Address = Process.StaticAddresses["Game States"];
+                // The 'Game States' signature in StaticOffsetsPatterns predates the current game
+                // build; try the newer one first so a patch to the older instructions cannot take
+                // the whole offset table down with it.
+                var baseAddress = Process.Address;
+                var mainModule = Process.Information.MainModule;
+                var address = baseAddress == IntPtr.Zero || mainModule == null
+                    ? IntPtr.Zero
+                    : PatternFinder.FindStaticAddress(
+                        Process.Handle,
+                        baseAddress,
+                        mainModule.ModuleMemorySize,
+                        StaticOffsetsPatterns.GameStatesCurrentBuild);
+                States.Address = address != IntPtr.Zero
+                    ? address
+                    : Process.StaticAddresses["Game States"];
             }
         }
 
