@@ -1,4 +1,4 @@
-﻿// <copyright file="PManager.cs" company="None">
+// <copyright file="PManager.cs" company="None">
 // Copyright (c) None. All rights reserved.
 // </copyright>
 
@@ -13,7 +13,6 @@ namespace GameHelper.Plugin
     using System.Threading.Tasks;
     using Coroutine;
     using CoroutineEvents;
-    using ClickableTransparentOverlay.Win32;
     using CTOUtils = ClickableTransparentOverlay.Win32.Utils;
     using Settings;
     using Ui;
