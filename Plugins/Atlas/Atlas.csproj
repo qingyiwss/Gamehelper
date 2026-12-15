@@ -29,6 +29,10 @@
       <Private>false</Private>
       <CopyLocalSatelliteAssemblies>false</CopyLocalSatelliteAssemblies>
     </ProjectReference>
+    <Reference Include="ClickableTransparentOverlay">
+      <HintPath>..\..\ThirdParty\ClickableTransparentOverlay\bin\$(Configuration)\net10.0-windows\ClickableTransparentOverlay.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup>
