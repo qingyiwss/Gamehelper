@@ -1,4 +1,4 @@
-// Modified for GameHelper to use SkiaSharp for image textures. See README.md.
+﻿// Modified for GameHelper to use SkiaSharp for image textures. See README.md.
 ﻿namespace ClickableTransparentOverlay
 {
     using ClickableTransparentOverlay.Win32;
@@ -342,6 +342,11 @@
                 }
             }
         }
+
+        /// <summary>
+        /// Gets the native handle of the overlay window.
+        /// </summary>
+        public IntPtr Handle => this.window?.Handle ?? IntPtr.Zero;
 
         /// <summary>
         /// Gets or sets the position of the overlay window.
