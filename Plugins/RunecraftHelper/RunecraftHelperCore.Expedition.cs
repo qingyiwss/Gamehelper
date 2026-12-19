@@ -4157,8 +4157,8 @@ namespace RunecraftHelper
                          ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.ScrollY,
                          new Vector2(0f, Math.Min(rewardRows.Count + 1, 9) * ImGui.GetFrameHeightWithSpacing())))
             {
-                ImGui.TableSetupColumn("Reward", ImGuiTableColumnFlags.WidthStretch);
-                ImGui.TableSetupColumn("Weight", ImGuiTableColumnFlags.WidthFixed, 120f);
+                ImGui.TableSetupColumn(this.L("prof.reward_col", "Reward"), ImGuiTableColumnFlags.WidthStretch);
+                ImGui.TableSetupColumn(this.L("prof.weight_col", "Weight"), ImGuiTableColumnFlags.WidthFixed, 120f);
                 ImGui.TableSetupColumn("##rm", ImGuiTableColumnFlags.WidthFixed, 22f);
                 ImGui.TableSetupScrollFreeze(0, 1);
                 ImGui.TableHeadersRow();
@@ -4199,7 +4199,7 @@ namespace RunecraftHelper
                     if (profile.Weights.ContainsKey(icon))
                     {
                         if (ImGui.SmallButton($"×##rm_{icon}")) removeKey = icon;
-                        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Remove from table");
+                        if (ImGui.IsItemHovered()) ImGui.SetTooltip(this.L("prof.remove_tooltip", "Remove from table"));
                     }
                 }
 
@@ -4207,7 +4207,8 @@ namespace RunecraftHelper
                 if (removeKey != null) profile.Weights.Remove(removeKey);
             }
 
-            if (ImGui.BeginCombo("Add reward type", "+ add…", ImGuiComboFlags.HeightLarge))
+            if (ImGui.BeginCombo(this.Loc.Label("prof.add_reward_type", "Add reward type", "expAddRewardType"),
+                    this.L("prof.add_placeholder", "+ add…"), ImGuiComboFlags.HeightLarge))
             {
                 foreach (var kv in ExpRewardLabels)
                 {
@@ -4345,7 +4346,7 @@ namespace RunecraftHelper
             if (sel < 0) { sel = 0; activeName = profiles[0].Name; }
 
             ImGui.SetNextItemWidth(180f);
-            if (ImGui.BeginCombo($"profile##{id}", profiles[sel].Name))
+            if (ImGui.BeginCombo($"{this.L("prof.profile", "profile")}##{id}", profiles[sel].Name))
             {
                 for (int i = 0; i < profiles.Count; i++)
                     if (ImGui.Selectable(profiles[i].Name, i == sel)) { sel = i; activeName = profiles[i].Name; }
@@ -4400,7 +4401,7 @@ namespace RunecraftHelper
 
         // A small name-entry popup: text box + Save/Cancel, Enter = save. Returns true (with the trimmed name in
         // `result`) only on the frame the user confirms a non-blank name. Auto-focuses the field when it opens.
-        private static bool ExpProfileNamePopup(string popupId, string label, ref string buf, out string result)
+        private bool ExpProfileNamePopup(string popupId, string label, ref string buf, out string result)
         {
             result = string.Empty;
             bool confirmed = false;
@@ -4410,9 +4411,9 @@ namespace RunecraftHelper
                 if (ImGui.IsWindowAppearing()) ImGui.SetKeyboardFocusHere();
                 ImGui.SetNextItemWidth(220f);
                 bool enter = ImGui.InputText($"##{popupId}_in", ref buf, 48, ImGuiInputTextFlags.EnterReturnsTrue);
-                bool save = ImGui.Button($"Save##{popupId}") || enter;
+                bool save = ImGui.Button($"{this.L("prof.save", "Save")}##{popupId}") || enter;
                 ImGui.SameLine();
-                bool cancel = ImGui.Button($"Cancel##{popupId}");
+                bool cancel = ImGui.Button($"{this.L("prof.cancel", "Cancel")}##{popupId}");
                 if (save && !string.IsNullOrWhiteSpace(buf)) { result = buf.Trim(); confirmed = true; ImGui.CloseCurrentPopup(); }
                 else if (cancel) ImGui.CloseCurrentPopup();
                 ImGui.EndPopup();
