@@ -78,6 +78,39 @@ namespace GameHelper.Utils
             return result;
         }
 
+        /// <summary>
+        ///     Finds one static address pattern on demand, for offsets whose code signature moved
+        ///     in a game patch. Returns <see cref="IntPtr.Zero" /> instead of throwing when the
+        ///     pattern is not present, so a broken signature only disables its own feature.
+        /// </summary>
+        /// <param name="handle">Handle to the process.</param>
+        /// <param name="baseAddress">BaseAddress of the process main module.</param>
+        /// <param name="processSize">Total Size of the process main module.</param>
+        /// <param name="pattern">The pattern to search for.</param>
+        /// <returns>The resolved static address, or <see cref="IntPtr.Zero" />.</returns>
+        internal static IntPtr FindStaticAddress(
+            SafeMemoryHandle handle,
+            IntPtr baseAddress,
+            int processSize,
+            Pattern pattern
+        )
+        {
+            var matches = Scan(handle, baseAddress, processSize, [pattern]);
+            if (matches.Count > 1)
+            {
+                Console.WriteLine($"[PatternFinder] Pattern {pattern.Name} is ambiguous ({matches.Count} matches); using the first one.");
+            }
+
+            foreach (var match in matches)
+            {
+                var offsetDataValue = handle.ReadMemory<int>(baseAddress + match.Value);
+                return baseAddress + match.Value + offsetDataValue + 0x04;
+            }
+
+            Console.WriteLine($"[PatternFinder] Missing optional pattern: {pattern.Name}");
+            return IntPtr.Zero;
+        }
+
         private static Dictionary<string, int> Scan(
             SafeMemoryHandle handle, IntPtr baseAddress, int processSize, Pattern[] patterns)
         {

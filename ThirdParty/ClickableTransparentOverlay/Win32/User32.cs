@@ -1,4 +1,4 @@
-﻿namespace ClickableTransparentOverlay.Win32
+namespace ClickableTransparentOverlay.Win32
 {
     using System;
     using System.Drawing;
@@ -1086,6 +1086,9 @@
 
         [DllImport(LibraryName, CharSet = CharSet.Unicode)]
         public static extern IntPtr DispatchMessage([In] ref Message lpmsg);
+
+        [DllImport(LibraryName)]
+        public static extern IntPtr GetForegroundWindow();
 
         [DllImport("user32.dll", SetLastError = true)]
         private static extern uint GetWindowLongPtr(IntPtr hWnd, int nIndex);

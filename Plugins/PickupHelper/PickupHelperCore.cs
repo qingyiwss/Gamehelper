@@ -185,7 +185,7 @@ namespace PickupHelper
                     var enabled = this.Settings.EnabledCategories.Contains(cat);
                     var label = cat == ItemClassifier.AssassinCoins
                         ? this.PluginText.T("settings.categories.assassin_coins", "Assassin coins (Prospero's Coin)")
-                        : cat;
+                        : this.PluginText.T($"category.{cat}", cat);
                     if (ImGui.Checkbox($"{label}##cat_{cat}", ref enabled))
                     {
                         if (enabled)

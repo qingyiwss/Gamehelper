@@ -1,0 +1,20 @@
+{
+  "category.Currency": "通货",
+  "category.Gems": "宝石",
+  "category.Waystones": "地图（途石）",
+  "category.Tablets": "碑牌",
+  "category.SoulCores": "灵魂核心",
+  "category.Djinn Barya (Trial of Sekhemas)": "精灵之币（丝克玛试炼）",
+  "category.Ultimatum (Chaos Trials)": "最后通牒（混沌试炼）",
+  "category.Breach": "裂隙",
+  "category.Expedition": "探险",
+  "category.Armours": "护甲",
+  "category.Weapons": "武器",
+  "category.Rings": "戒指",
+  "category.Amulets": "项链",
+  "category.Belts": "腰带",
+  "category.Flasks": "药剂",
+  "category.Jewels": "珠宝",
+  "category.Quivers": "箭袋",
+  "settings.categories.assassin_coins": "刺客硬币（普洛斯彼罗的硬币）"
+}

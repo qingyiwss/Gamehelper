@@ -7,6 +7,7 @@ namespace Autopot
     using System.Threading.Tasks;
     using ClickableTransparentOverlay.Win32;
     using GameHelper;
+    using GameHelper.Localization;
     using GameHelper.Plugin;
     using GameHelper.RemoteEnums;
     using GameHelper.RemoteObjects.Components;
@@ -37,6 +38,10 @@ namespace Autopot
         private readonly object _vigemLock = new();
 
         private string SettingPathname => Path.Join(DllDirectory, "config", "settings.txt");
+
+        private string L(string key, string fallback) => this.PluginText.T(key, fallback);
+
+        private string Fmt(string key, string fallback, params object[] args) => this.PluginText.F(key, fallback, args);
 
         public override void OnDisable()
         {
@@ -73,7 +78,7 @@ namespace Autopot
                 _vigemController = _vigemClient.CreateXbox360Controller();
                 _vigemController.Connect();
                 _vigemReady = true;
-                _vigemStatus = "Virtual controller connected";
+                _vigemStatus = this.L("status.vigem_connected", "Virtual controller connected");
             }
             catch (Exception ex)
             {
@@ -172,37 +177,37 @@ namespace Autopot
 
         private void DrawVitalsColumn()
         {
-            ImGui.SeparatorText("Current Vitals");
-            DrawVitalBar("Life", lastVitals.HpPercent, new Vector4(0.85f, 0.15f, 0.15f, 1f));
-            DrawVitalBar("Energy Shield", lastVitals.EsPercent, new Vector4(0.92f, 0.92f, 0.92f, 1f));
-            DrawVitalBar("Mana", lastVitals.MpPercent, new Vector4(0.2f, 0.45f, 0.95f, 1f));
+            ImGui.SeparatorText(this.L("section.current_vitals", "Current Vitals"));
+            DrawVitalBar(this.L("vital.life", "Life"), lastVitals.HpPercent, new Vector4(0.85f, 0.15f, 0.15f, 1f));
+            DrawVitalBar(this.L("vital.energy_shield", "Energy Shield"), lastVitals.EsPercent, new Vector4(0.92f, 0.92f, 0.92f, 1f));
+            DrawVitalBar(this.L("vital.mana", "Mana"), lastVitals.MpPercent, new Vector4(0.2f, 0.45f, 0.95f, 1f));
 
             ImGui.Spacing();
-            ImGui.SeparatorText("Vitals Overlay");
-            ImGui.Checkbox("Show in game", ref Settings.ShowVitalsOverlay);
+            ImGui.SeparatorText(this.L("section.vitals_overlay", "Vitals Overlay"));
+            ImGui.Checkbox(this.L("settings.show_in_game", "Show in game"), ref Settings.ShowVitalsOverlay);
 
             ImGui.Spacing();
-            ImGui.SeparatorText("Input Device");
+            ImGui.SeparatorText(this.L("section.input_device", "Input Device"));
             DrawDeviceStatus();
 
             ImGui.Spacing();
-            ImGui.SeparatorText("Bound Keys");
-            ImGui.Text($"Key 1: {Settings.Key1}");
-            ImGui.Text($"Key 2: {Settings.Key2}");
+            ImGui.SeparatorText(this.L("section.bound_keys", "Bound Keys"));
+            ImGui.Text(this.Fmt("label.key_1_value", "Key 1: {0}", Settings.Key1));
+            ImGui.Text(this.Fmt("label.key_2_value", "Key 2: {0}", Settings.Key2));
         }
 
         private void DrawConfigurationColumn()
         {
-            ImGui.SeparatorText("Configuration");
-            ImGui.Checkbox("Enable AutoPot", ref Settings.EnableAutoPot);
+            ImGui.SeparatorText(this.L("section.configuration", "Configuration"));
+            ImGui.Checkbox(this.L("settings.enable", "Enable AutoPot"), ref Settings.EnableAutoPot);
             ImGui.SameLine();
             var statusColor = Settings.EnableAutoPot && serviceStatus == "Running"
                 ? new Vector4(0.3f, 1f, 0.3f, 1f)
                 : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(statusColor,
-                $"Service Status: {LocalizeServiceStatus(serviceStatus)}");
+                this.Fmt("label.service_status", "Service Status: {0}", LocalizeServiceStatus(this.PluginText, serviceStatus)));
             if (!string.IsNullOrEmpty(statusDetail))
-                ImGuiHelper.ToolTip(LocalizeReason(statusDetail));
+                ImGuiHelper.ToolTip(LocalizeReason(this.PluginText, statusDetail));
 
             ImGui.Spacing();
             DrawLogicModeCombo();
@@ -211,57 +216,60 @@ namespace Autopot
             DrawThresholdSliders();
 
             ImGui.Spacing();
-            ImGui.SeparatorText("Safety (Auto-Logout)");
-            ImGui.TextDisabled(
-                "Returns to character select via connection drop.");
-            DrawSafetyLogoutRow(ref Settings.HpDisconnectEnabled, ref Settings.HpDisconnectPercent, "##hpdc", "HP");
-            DrawSafetyLogoutRow(ref Settings.EsDisconnectEnabled, ref Settings.EsDisconnectPercent, "##esdc", "ES");
-            DrawSafetyLogoutRow(ref Settings.MpDisconnectEnabled, ref Settings.MpDisconnectPercent, "##mpdc", "MP");
+            ImGui.SeparatorText(this.L("section.safety", "Safety (Auto-Logout)"));
+            ImGui.TextDisabled(this.L(
+                "safety.hint",
+                "Returns to character select via connection drop."));
+            DrawSafetyLogoutRow(this.PluginText, ref Settings.HpDisconnectEnabled, ref Settings.HpDisconnectPercent, "##hpdc", "HP");
+            DrawSafetyLogoutRow(this.PluginText, ref Settings.EsDisconnectEnabled, ref Settings.EsDisconnectPercent, "##esdc", "ES");
+            DrawSafetyLogoutRow(this.PluginText, ref Settings.MpDisconnectEnabled, ref Settings.MpDisconnectPercent, "##mpdc", "MP");
             ImGui.SetNextItemWidth(220);
             ImGui.SliderInt(
-                "Cooldown after logout",
+                this.L("safety.cooldown", "Cooldown after logout"),
                 ref Settings.SafetyLogoutCooldownSeconds,
                 0,
                 600,
                 Settings.SafetyLogoutCooldownSeconds <= 0
-                    ? "Off"
-                    : $"{Settings.SafetyLogoutCooldownSeconds} s");
-            ImGuiHelper.ToolTip(
-                "Prevents instant re-logout after reconnecting with low life/mana. 0 disables the timer.");
+                    ? this.L("safety.cooldown.off", "Off")
+                    : this.Fmt("safety.cooldown.seconds", "{0} s", Settings.SafetyLogoutCooldownSeconds));
+            ImGuiHelper.ToolTip(this.L(
+                "safety.cooldown.tooltip",
+                "Prevents instant re-logout after reconnecting with low life/mana. 0 disables the timer."));
             ImGui.Checkbox(
-                "Re-arm only after vitals recover",
+                this.L("safety.rearm", "Re-arm only after vitals recover"),
                 ref Settings.SafetyLogoutRequireRecovery);
-            ImGuiHelper.ToolTip(
-                "After a logout, auto-logout stays disabled until each enabled vital is above its threshold again.");
+            ImGuiHelper.ToolTip(this.L(
+                "safety.rearm.tooltip",
+                "After a logout, auto-logout stays disabled until each enabled vital is above its threshold again."));
 
             ImGui.Spacing();
-            ImGui.SeparatorText("Hotkeys");
-            DrawHotkeyRow("key1", "Key 1 (Life/Hybrid)",
+            ImGui.SeparatorText(this.L("section.hotkeys", "Hotkeys"));
+            DrawHotkeyRow("key1", this.L("hotkey.key1", "Key 1 (Life/Hybrid)"),
                 ref Settings.Key1Enabled, ref Settings.Key1);
-            DrawHotkeyRow("key2", "Key 2 (Mana/Utility)",
+            DrawHotkeyRow("key2", this.L("hotkey.key2", "Key 2 (Mana/Utility)"),
                 ref Settings.Key2Enabled, ref Settings.Key2);
 
             ImGui.Spacing();
-            ImGui.SeparatorText("Input Delays");
+            ImGui.SeparatorText(this.L("section.input_delays", "Input Delays"));
             ImGui.SetNextItemWidth(220);
-            ImGui.SliderInt("Key1 Delay", ref Settings.Key1DelayMs, 100, 10000,
+            ImGui.SliderInt(this.L("delay.key1", "Key1 Delay"), ref Settings.Key1DelayMs, 100, 10000,
                 $"{Settings.Key1DelayMs} ms");
             ImGui.SetNextItemWidth(220);
-            ImGui.SliderInt("Key2 Delay", ref Settings.Key2DelayMs, 100, 10000,
+            ImGui.SliderInt(this.L("delay.key2", "Key2 Delay"), ref Settings.Key2DelayMs, 100, 10000,
                 $"{Settings.Key2DelayMs} ms");
 
             ImGui.Spacing();
-            ImGui.Checkbox("Run in hideout", ref Settings.RunInHideout);
+            ImGui.Checkbox(this.L("settings.run_in_hideout", "Run in hideout"), ref Settings.RunInHideout);
         }
 
         private void DrawLogicModeCombo()
         {
-            if (ImGui.BeginCombo("Logic Mode", LogicModeLabels.Display(Settings.LogicMode)))
+            if (ImGui.BeginCombo(this.L("logic_mode.label", "Logic Mode"), LogicModeLabels.Display(this.PluginText, Settings.LogicMode)))
             {
                 foreach (var mode in LogicModeLabels.All)
                 {
                     bool selected = Settings.LogicMode == mode;
-                    if (ImGui.Selectable(LogicModeLabels.Display(mode), selected))
+                    if (ImGui.Selectable(LogicModeLabels.Display(this.PluginText, mode), selected))
                         Settings.LogicMode = mode;
                     if (selected)
                         ImGui.SetItemDefaultFocus();
@@ -284,7 +292,7 @@ namespace Autopot
                 {
                     LogicMode.EnergyShield => "ES",
                     LogicMode.ManaAndEs => "ES",
-                    LogicMode.HybridLifeEs => "Life+ES",
+                    LogicMode.HybridLifeEs => this.L("threshold.life_es", "Life+ES"),
                     _ => "HP",
                 };
                 ImGui.SetNextItemWidth(220);
@@ -299,6 +307,7 @@ namespace Autopot
         }
 
         private static void DrawSafetyLogoutRow(
+            PluginLocalization text,
             ref bool enabled,
             ref int thresholdPercent,
             string sliderId,
@@ -306,7 +315,7 @@ namespace Autopot
         {
             ImGui.Checkbox($"##en{sliderId}", ref enabled);
             ImGui.SameLine();
-            ImGui.Text("Logout at");
+            ImGui.Text(text.T("safety.logout_at", "Logout at"));
             ImGui.SameLine();
             ImGui.SetNextItemWidth(180);
             ImGui.SliderInt(sliderId, ref thresholdPercent, 1, 99, $"%d%% {vitalLabel}");
@@ -327,47 +336,48 @@ namespace Autopot
         {
             bool vigem = InputDeviceStatus.IsViGEmBusInstalled();
             if (vigem)
-                ImGui.TextColored(new Vector4(0.3f, 1f, 0.3f, 1f), "ViGEmBus: Installed");
+                ImGui.TextColored(new Vector4(0.3f, 1f, 0.3f, 1f), this.L("device.vigem_installed", "ViGEmBus: Installed"));
             else
             {
-                ImGui.TextColored(new Vector4(1f, 0.35f, 0.35f, 1f), "ViGEmBus: Not installed");
+                ImGui.TextColored(new Vector4(1f, 0.35f, 0.35f, 1f), this.L("device.vigem_missing", "ViGEmBus: Not installed"));
                 ImGui.SameLine();
-                if (ImGui.SmallButton("[Download]"))
+                if (ImGui.SmallButton(this.L("device.download", "[Download]")))
                     System.Diagnostics.Process.Start(new ProcessStartInfo(InputDeviceStatus.ViGEmDownloadLink) { UseShellExecute = true });
             }
 
             if (InputDeviceStatus.IsControllerConnected())
-                ImGui.TextColored(new Vector4(0.3f, 1f, 0.3f, 1f), "Controller: Detected");
+                ImGui.TextColored(new Vector4(0.3f, 1f, 0.3f, 1f), this.L("device.controller_detected", "Controller: Detected"));
             else
-                ImGui.TextColored(new Vector4(0.6f, 0.6f, 0.6f, 1f), "Controller: Not detected");
+                ImGui.TextColored(new Vector4(0.6f, 0.6f, 0.6f, 1f), this.L("device.controller_missing", "Controller: Not detected"));
 
             ImGui.Spacing();
             if (Core.GHSettings.EnableControllerMode)
-                ImGui.TextColored(new Vector4(1f, 0.75f, 0.2f, 1f), "PoE2 UI: Controller mode");
+                ImGui.TextColored(new Vector4(1f, 0.75f, 0.2f, 1f), this.L("device.ui_controller", "PoE2 UI: Controller mode"));
             else
-                ImGui.TextColored(new Vector4(0.6f, 0.6f, 0.6f, 1f), "PoE2 UI: Keyboard mode");
-            ImGuiHelper.ToolTip("In controller mode PoE2 ignores keyboard events — enable Controller bypass below.");
+                ImGui.TextColored(new Vector4(0.6f, 0.6f, 0.6f, 1f), this.L("device.ui_keyboard", "PoE2 UI: Keyboard mode"));
+            ImGuiHelper.ToolTip(this.L("device.ui_tooltip", "In controller mode PoE2 ignores keyboard events — enable Controller bypass below."));
 
             ImGui.Spacing();
-            ImGui.Checkbox("Controller bypass (ViGEmBus)", ref Settings.BypassControllerMode);
-            ImGuiHelper.ToolTip(
+            ImGui.Checkbox(this.L("settings.bypass_controller", "Controller bypass (ViGEmBus)"), ref Settings.BypassControllerMode);
+            ImGuiHelper.ToolTip(this.L(
+                "device.bypass.tooltip",
                 "Creates a virtual Xbox 360 controller via ViGEmBus and injects button presses\n" +
                 "instead of keyboard events. Required when PoE2 is in controller mode.\n" +
-                "ViGEmBus driver must be installed.");
+                "ViGEmBus driver must be installed."));
 
             if (Settings.BypassControllerMode)
             {
                 ImGui.Spacing();
                 if (_vigemReady)
-                    ImGui.TextColored(new Vector4(0.3f, 1f, 0.3f, 1f), $"ViGEm: {_vigemStatus}");
+                    ImGui.TextColored(new Vector4(0.3f, 1f, 0.3f, 1f), this.Fmt("device.vigem_status", "ViGEm: {0}", _vigemStatus));
                 else
                     ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f),
-                        $"ViGEm: {(_vigemStatus.Length > 0 ? _vigemStatus : "Initializing...")}");
+                        this.Fmt("device.vigem_status", "ViGEm: {0}", _vigemStatus.Length > 0 ? _vigemStatus : this.L("device.initializing", "Initializing...")));
 
                 ImGui.Spacing();
-                ImGui.TextDisabled("HP flask / Key1 button:");
+                ImGui.TextDisabled(this.L("device.hp_flask_button", "HP flask / Key1 button:"));
                 DrawXboxButtonCombo("##ctrlbtn1", ref Settings.ControllerKey1Button);
-                ImGui.TextDisabled("MP flask / Key2 button:");
+                ImGui.TextDisabled(this.L("device.mp_flask_button", "MP flask / Key2 button:"));
                 DrawXboxButtonCombo("##ctrlbtn2", ref Settings.ControllerKey2Button);
             }
         }
@@ -419,16 +429,16 @@ namespace Autopot
         {
             ImGui.SetNextWindowBgAlpha(0.55f);
             ImGui.SetNextWindowSize(new Vector2(220, 0), ImGuiCond.FirstUseEver);
-            if (!ImGui.Begin($"AutoPot Vitals###AutopotVitals",
+            if (!ImGui.Begin(this.PluginText.Title("overlay.title", "AutoPot Vitals", "AutopotVitals"),
                     ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.AlwaysAutoResize))
             {
                 ImGui.End();
                 return;
             }
 
-            DrawVitalBar("Life", lastVitals.HpPercent, new Vector4(0.85f, 0.15f, 0.15f, 1f));
-            DrawVitalBar("ES", lastVitals.EsPercent, new Vector4(0.92f, 0.92f, 0.92f, 1f));
-            DrawVitalBar("Mana", lastVitals.MpPercent, new Vector4(0.2f, 0.45f, 0.95f, 1f));
+            DrawVitalBar(this.L("vital.life", "Life"), lastVitals.HpPercent, new Vector4(0.85f, 0.15f, 0.15f, 1f));
+            DrawVitalBar(this.L("vital.es_short", "ES"), lastVitals.EsPercent, new Vector4(0.92f, 0.92f, 0.92f, 1f));
+            DrawVitalBar(this.L("vital.mana", "Mana"), lastVitals.MpPercent, new Vector4(0.2f, 0.45f, 0.95f, 1f));
             ImGui.End();
         }
 
@@ -523,7 +533,7 @@ namespace Autopot
             safetyLogoutCooldown.Restart();
             safetyLogoutWaitingRecovery = Settings.SafetyLogoutRequireRecovery;
             MiscHelper.KillTCPConnectionForProcess(Core.Process.Pid);
-            statusDetail = $"Auto-logout triggered ({vital}).";
+            statusDetail = this.Fmt("reason.auto_logout_triggered", "Auto-logout triggered ({0}).", vital);
         }
 
         private bool IsSafetyLogoutRearmed()
@@ -574,7 +584,7 @@ namespace Autopot
         {
             if (Core.States.GameCurrentState != GameStateTypes.InGameState)
             {
-                reason = $"Game state is {Core.States.GameCurrentState}, not InGameState.";
+                reason = this.Fmt("reason.game_state", "Game state is {0}, not InGameState.", Core.States.GameCurrentState);
                 safetyLogoutTriggered = false;
                 return false;
             }
@@ -582,19 +592,19 @@ namespace Autopot
             var area = Core.States.InGameStateObject.CurrentWorldInstance.AreaDetails;
             if (area.IsTown)
             {
-                reason = "Player is in town.";
+                reason = this.L("reason.in_town", "Player is in town.");
                 return false;
             }
 
             if (!Core.States.InGameStateObject.CurrentAreaInstance.Player.TryGetComponent<Life>(out var life))
             {
-                reason = "Cannot read player Life component.";
+                reason = this.L("reason.cannot_read_life", "Cannot read player Life component.");
                 return false;
             }
 
             if (life.Health.Current <= 0)
             {
-                reason = "Player is dead.";
+                reason = this.L("reason.dead", "Player is dead.");
                 safetyLogoutTriggered = false;
                 return false;
             }
@@ -602,7 +612,7 @@ namespace Autopot
             if (Core.States.InGameStateObject.CurrentAreaInstance.Player.TryGetComponent<Buffs>(out var buffs)
                 && buffs.StatusEffects.ContainsKey("grace_period"))
             {
-                reason = "Player has grace period.";
+                reason = this.L("reason.grace_period", "Player has grace period.");
                 return false;
             }
 
@@ -630,14 +640,14 @@ namespace Autopot
             if (!Settings.EnableAutoPot)
             {
                 serviceStatus = "Stopped";
-                statusDetail = "Enable AutoPot to start monitoring.";
+                statusDetail = this.L("reason.enable_to_start", "Enable AutoPot to start monitoring.");
                 return;
             }
 
             if (CanExecute(out var reason))
             {
                 serviceStatus = "Running";
-                statusDetail = "Monitoring vitals and pressing configured keys.";
+                statusDetail = this.L("reason.monitoring", "Monitoring vitals and pressing configured keys.");
             }
             else
             {
@@ -650,45 +660,45 @@ namespace Autopot
         {
             if (Core.States.GameCurrentState != GameStateTypes.InGameState)
             {
-                reason = $"Game state is {Core.States.GameCurrentState}, not InGameState.";
+                reason = this.Fmt("reason.game_state", "Game state is {0}, not InGameState.", Core.States.GameCurrentState);
                 return false;
             }
 
             if (!Core.Process.Foreground)
             {
-                reason = "Game window is not in the foreground.";
+                reason = this.L("reason.not_foreground", "Game window is not in the foreground.");
                 return false;
             }
 
             var area = Core.States.InGameStateObject.CurrentWorldInstance.AreaDetails;
             if (area.IsTown)
             {
-                reason = "Player is in town.";
+                reason = this.L("reason.in_town", "Player is in town.");
                 return false;
             }
 
             if (!Settings.RunInHideout && area.IsHideout)
             {
-                reason = "Player is in hideout (enable 'Run in hideout' to allow).";
+                reason = this.L("reason.in_hideout", "Player is in hideout (enable 'Run in hideout' to allow).");
                 return false;
             }
 
             if (!Core.States.InGameStateObject.CurrentAreaInstance.Player.TryGetComponent<Life>(out var life))
             {
-                reason = "Cannot read player Life component.";
+                reason = this.L("reason.cannot_read_life", "Cannot read player Life component.");
                 return false;
             }
 
             if (life.Health.Current <= 0)
             {
-                reason = "Player is dead.";
+                reason = this.L("reason.dead", "Player is dead.");
                 return false;
             }
 
             if (Core.States.InGameStateObject.CurrentAreaInstance.Player.TryGetComponent<Buffs>(out var buffs)
                 && buffs.StatusEffects.ContainsKey("grace_period"))
             {
-                reason = "Player has grace period.";
+                reason = this.L("reason.grace_period", "Player has grace period.");
                 return false;
             }
 
@@ -696,29 +706,29 @@ namespace Autopot
             return true;
         }
 
-        private static string LocalizeServiceStatus(string status) => status switch
+        private static string LocalizeServiceStatus(PluginLocalization text, string status) => status switch
         {
-            "Running" => "Running",
-            "Stopped" => "Stopped",
+            "Running" => text.T("status.running", "Running"),
+            "Stopped" => text.T("status.stopped", "Stopped"),
             _ => status,
         };
 
-        private static string LocalizeReason(string reason)
+        private static string LocalizeReason(PluginLocalization text, string reason)
         {
             if (string.IsNullOrEmpty(reason))
                 return reason;
 
             return reason switch
             {
-                "Enable AutoPot to start monitoring." => "Enable AutoPot to start monitoring.",
-                "Monitoring vitals and pressing configured keys." => "Monitoring vitals and pressing configured keys.",
-                "Game window is not in the foreground." => "Game window is not in the foreground.",
-                "Player is in town." => "Player is in town.",
-                "Cannot read player Life component." => "Cannot read player Life component.",
-                "Player is dead." => "Player is dead.",
-                "Player has grace period." => "Player has grace period.",
+                "Enable AutoPot to start monitoring." => text.T("reason.enable_to_start", "Enable AutoPot to start monitoring."),
+                "Monitoring vitals and pressing configured keys." => text.T("reason.monitoring", "Monitoring vitals and pressing configured keys."),
+                "Game window is not in the foreground." => text.T("reason.not_foreground", "Game window is not in the foreground."),
+                "Player is in town." => text.T("reason.in_town", "Player is in town."),
+                "Cannot read player Life component." => text.T("reason.cannot_read_life", "Cannot read player Life component."),
+                "Player is dead." => text.T("reason.dead", "Player is dead."),
+                "Player has grace period." => text.T("reason.grace_period", "Player has grace period."),
                 "Player is in hideout (enable 'Run in hideout' to allow)." =>
-                    "Player is in hideout (enable 'Run in hideout' to allow).",
+                    text.T("reason.in_hideout", "Player is in hideout (enable 'Run in hideout' to allow)."),
                 _ => reason,
             };
         }
