@@ -36,9 +36,10 @@ ImGui 呼叫中的玩家可見英文。本輪按使用者確認的順序 1→2�
   格式字串如 `"%.1f"`、資料值不計）。
 - `dotnet build GameOverlay.sln -c Release -m:1 -v:minimal` 0 error；插件輸出目錄的
   overlay JSON 含新增 key。
-- 本輪在三個 `zh-CN.user.json` 共新增 174 條（Atlas2 +72 → 89、RunecraftHelper
-  +62 → 112、StashUtility +40 → 171），其中 StashUtility 有 19 條是上述補漏；
-  14 個 user overlay 合計 619 鍵。
+- 本輪在三個 `zh-CN.user.json` 共新增 175 條（Atlas2 +72 → 89、RunecraftHelper
+  +63 → 113、StashUtility +40 → 171），其中 StashUtility 有 19 條是上述補漏；
+  14 個 user overlay 合計 620 鍵。RunecraftHelper 的 1 條是評審發現的既有
+  `exp.monolith_min_sockets`（程式已調用但所有 locale 都缺）。
 - 原 1431 個 key 的 100% 覆蓋不退化；`ZH-CN.md` 與根 `README.md` 的最終 commit/測試
   數據同批更新；前後 drift-check、`code-review` 與 `surgeon-reviewer` 評審齊全。
 
@@ -56,6 +57,6 @@ ImGui 呼叫中的玩家可見英文。本輪按使用者確認的順序 1→2�
   Tablet `Req. Min Roll` 與 19 條補漏 key。
 - 全部 key 走 existing `zh-CN.user.json` overlay；`Name`、`BuiltInKey`、
   `BuiltInTargets`、`JewelCategoryGroups` 等資料值與 ImGui `##`/`###` id 未改。
-- Release build 0 errors（14 warnings，全部既有）；JSON 無重複 key、手動引用的 key
+- Release build 0 errors / 24 warnings（全部既有）；JSON 無重複 key、手動引用的 key
   無缺、佔位符與英文 fallback 對應、輸出目錄 overlay 已更新。覆蓋維持 1431/1431。
 - 評審與對賬紀錄見同目錄 `review.md`、`tasks.md`。

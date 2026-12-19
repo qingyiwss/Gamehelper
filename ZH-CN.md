@@ -35,30 +35,41 @@
 
 **不变量**：程序集名、目录名、`configs/plugins.json` 的键、`settings.txt` 里的类别原值保持英文；`PickupHelper` 的类别 ID `##cat_{cat}` 仍用英文原值——旧配置照常生效。翻译后的普通控件标签会作为 ImGui ID 使用；只有显式带 `##id` 的控件保持英文 ID。
 
-另有 4 个原先没接本地化的插件（Autopot、Hiveblood、SimpleBars、StashValueByZx0）把硬编码 ImGui 字面量改走 `PluginText.T/F`，各自新增 `Localization/zh-CN.json`；`AutoHotKeyTrigger/Localization/zh-CN.json` 改了 1 条措辞。相对上游的全部差异是 46 个文件（25 个 `.cs`、19 个 `.json`、1 个 `.csproj`、1 个 `.md`）。
+另有 4 个原先没接本地化的插件（Autopot、Hiveblood、SimpleBars、StashValueByZx0）把硬编码 ImGui 字面量改走 `PluginText.T/F`，各自新增 `Localization/zh-CN.json`；`AutoHotKeyTrigger/Localization/zh-CN.json` 改了 1 条措辞。
+
+2026-12-19 再把三个插件（Atlas2、RunecraftHelper、StashUtility）剩余的玩家可见硬编码字面量改走 `PluginText` / `zh-CN.user.json` overlay，新增 175 条译名（含 1 条既有缺漏 `exp.monolith_min_sockets`），详见 `docs/specs/001-hardcoded-ui-zh-cn/`。相对上游的全部差异是 56 个文件（30 个 `.cs`、19 个 `.json`、1 个 `.csproj`、6 个 `.md`）。
 
 ## 当前覆盖（2026-12-19 按源文件对账）
 
 核心 + 18 个带 `en-US.json` 的插件共 1431 键；`zh-CN.json` 与 `zh-CN.user.json` 合并后覆盖 1431 键，**缺 0 键**（1.5.21 新增的 165 键中官方 zh-CN 已覆盖 15 键；余下 150 键加上原先缺的 `AutoHotKeyTrigger` `debug.pause_menu`，已全部补进 `.user.json`）。
 
-叠加层文件（14 个 `zh-CN.user.json`，445 键）：
+叠加层文件（14 个 `zh-CN.user.json`，620 键）：
 
 | 位置 | 键数 |
 |---|---|
 | 核心（插件名 22 + 设置覆盖 5） | 27 |
-| StashUtility | 131 |
+| StashUtility | 171 |
 | Atlas | 126 |
-| RunecraftHelper | 50 |
+| RunecraftHelper | 113 |
+| Atlas2 | 89 |
 | Conquerors | 26 |
 | LootValue | 20 |
 | PickupHelper（18 个拾取类别） | 18 |
-| Atlas2 | 17 |
 | LootTracker | 14 |
 | RitualWispAlert | 10 |
 | Radar | 3 |
 | AutoHotKeyTrigger | 1 |
 | PlayerBuffBar | 1 |
 | SekhemaHelper | 1 |
+
+上面与 1.5.21 首轮对照：Atlas2 +72、RunecraftHelper +63、StashUtility +40（其中 StashUtility 19 条与 RunecraftHelper 1 条是程式早已引用、但原本字典缺失的 key）。新增的全是显示字符串；`category.Name`、`BuiltInKey`、`BuiltInTargets`、`JewelCategoryGroups` 等数据 key 与 ImGui `##`/`###` id 都没动。
+
+### 2026-12-19 硬编码 UI 补完
+
+- **Atlas2**：`DrawSettings()` 的搜索、路径、地图集开关、生物群系、Uncharted Waters、Ritual Atlas Line、Layout、分类管理以及 `DrawUnifiedCategories()` 全走 `L/F/Loc.Label`；互动控件均加稳定 hidden id。
+- **RunecraftHelper**：Monolith Rewards 窗口（标题、tooltip、四种 header、表头、空状态）、RuneChain 表（表头、Add rune、34 条 rune effect 描述）、Expedition weight profile 的 reward 表与新建/重命名 popup。
+- **StashUtility**：Jewel Manager 的 tab/group/mod 操作、Tablet 的 `Req. Min Roll`，以及 19 条有引用但缺字典的 key。Bejeweled 类别 tab 只翻显示（`JewelCategoryLabel`），`JewelCategoryGroups` 的 key 不动。
+- 验证：Release build 0 errors / 24 warnings（全部既有）；JSON 无重复 key、所有引用 key 存在、占位符与英文 fallback 对应；覆盖率保持 1431/1431、缺 0。审查记录见 `docs/specs/001-hardcoded-ui-zh-cn/review.md`（Surgeon：SHIP）。
 
 4 个新增 `zh-CN.json` 的插件（190 键）：
 

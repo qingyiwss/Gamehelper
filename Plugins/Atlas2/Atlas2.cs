@@ -163,12 +163,12 @@ namespace Atlas2
                 L("atlas.settings.search_hint", "You can search multiple maps at once using a comma separator ','"),
                 ref Settings.SearchQuery, 256);
             ImGui.SameLine();
-            if (ImGui.SmallButton(L("atlas.settings.clear", "Clear")))
+            if (ImGui.SmallButton(Loc.Label("atlas.settings.clear", "Clear", "atlas2ClearSearch")))
                 Settings.SearchQuery = string.Empty;
             ImGui.SeparatorText(L("atlas.settings.show_shortest_path_to", "Show shortest path to"));
             DrawUnifiedCategories();
 
-            ImGui.SliderFloat(L("atlas.settings.path_thickness", "Path Thickness"), ref Settings.PathLineThickness, 1.0f, 8.0f);
+            ImGui.SliderFloat(Loc.Label("atlas.settings.path_thickness", "Path Thickness", "atlas2PathThickness"), ref Settings.PathLineThickness, 1.0f, 8.0f);
             ImGui.Checkbox(PluginText.Label("atlas.path_outlines", "Outline Paths", "pathOutlines"),
                 ref Settings.PathOutlines);
             ImGui.SameLine();
@@ -178,33 +178,33 @@ namespace Atlas2
                     ref Settings.PathOutlineThickness, 0.5f, 6f, "%.1f px");
 
             ImGui.SeparatorText(L("atlas.settings.atlas_settings", "Atlas Settings"));
-            ImGui.Checkbox(L("atlas.settings.hide_completed_maps", "Hide Completed Maps"), ref Settings.HideCompletedMaps);
-            ImGui.Checkbox(L("atlas.settings.hide_not_accessible_maps", "Hide Not Accessible Maps"), ref Settings.HideNotAccessibleMaps);
-            ImGui.Checkbox(L("atlas.settings.show_map_counts", "Show Map Counts"), ref Settings.ShowMapCounts);
+            ImGui.Checkbox(Loc.Label("atlas.settings.hide_completed_maps", "Hide Completed Maps", "atlas2HideCompletedMaps"), ref Settings.HideCompletedMaps);
+            ImGui.Checkbox(Loc.Label("atlas.settings.hide_not_accessible_maps", "Hide Not Accessible Maps", "atlas2HideNotAccessibleMaps"), ref Settings.HideNotAccessibleMaps);
+            ImGui.Checkbox(Loc.Label("atlas.settings.show_map_counts", "Show Map Counts", "atlas2ShowMapCounts"), ref Settings.ShowMapCounts);
             ImGuiHelper.ToolTip(L("atlas.settings.show_map_counts_tooltip",
                 "Draw connected-node and badge counts under each map label on the Atlas."));
-            ImGui.Checkbox(L("atlas.settings.show_content", "Show Content"), ref Settings.ShowContent);
+            ImGui.Checkbox(Loc.Label("atlas.settings.show_content", "Show Content", "atlas2ShowContent"), ref Settings.ShowContent);
             ImGuiHelper.ToolTip(L("atlas.settings.show_content_tooltip",
                 "Draw the node's content under each map label, using the known names."));
             ImGui.SameLine();
-            ImGui.Checkbox(L("atlas.settings.show_node_index", "Show Node Index (debug/RE)"), ref Settings.ShowNodeIndex);
+            ImGui.Checkbox(Loc.Label("atlas.settings.show_node_index", "Show Node Index (debug/RE)", "atlas2ShowNodeIndex"), ref Settings.ShowNodeIndex);
             if (Settings.ShowContent)
             {
                 ImGui.Indent();
-                ImGui.Checkbox(L("atlas.settings.show_content_icons", "Show Content Icons"), ref Settings.ShowContentIcons);
+                ImGui.Checkbox(Loc.Label("atlas.settings.show_content_icons", "Show Content Icons", "atlas2ShowContentIcons"), ref Settings.ShowContentIcons);
                 if (Settings.ShowContentIcons)
-                    ImGui.SliderFloat(L("atlas.settings.content_icon_size", "Content Icon Size"), ref Settings.ContentIconSize, 16f, 64f);
-                ImGui.Checkbox(L("atlas.settings.debug_content", "Debug Content"), ref Settings.ShowContentDebug);
+                    ImGui.SliderFloat(Loc.Label("atlas.settings.content_icon_size", "Content Icon Size", "atlas2ContentIconSize"), ref Settings.ContentIconSize, 16f, 64f);
+                ImGui.Checkbox(Loc.Label("atlas.settings.debug_content", "Debug Content", "atlas2DebugContent"), ref Settings.ShowContentDebug);
                 ImGuiHelper.ToolTip(L("atlas.settings.debug_content_tooltip",
                     "Also show unmapped content as its raw 0x value (for identifying new content)."));
                 ImGui.Unindent();
             }
-            ImGui.Checkbox(L("atlas.settings.show_biome_border", "Show Biome Border"), ref Settings.ShowBiomeBorder);
+            ImGui.Checkbox(Loc.Label("atlas.settings.show_biome_border", "Show Biome Border", "atlas2ShowBiomeBorder"), ref Settings.ShowBiomeBorder);
             if (Settings.ShowBiomeBorder)
-                if (ImGui.TreeNode(L("atlas.settings.biome_settings", "Biome Settings")))
+                if (ImGui.TreeNode(Loc.Label("atlas.settings.biome_settings", "Biome Settings", "atlas2BiomeSettings")))
                 {
                     ImGui.SetNextItemWidth(180);
-                    ImGui.SliderFloat(L("atlas.settings.biome_border_thickness", "Biome Border Thickness"),
+                    ImGui.SliderFloat(Loc.Label("atlas.settings.biome_border_thickness", "Biome Border Thickness", "atlas2BiomeBorderThickness"),
                         ref Settings.BiomeBorderThickness, 1.0f, 6.0f);
 
                     if (ImGui.BeginTable("split", 3))
@@ -249,7 +249,7 @@ namespace Atlas2
                     ImGui.TreePop();
                 }
 
-            ImGui.Checkbox(L("atlas.settings.show_atlas_graph", "Show Atlas Graph"), ref Settings.ShowAtlasGraph);
+            ImGui.Checkbox(Loc.Label("atlas.settings.show_atlas_graph", "Show Atlas Graph", "atlas2ShowAtlasGraph"), ref Settings.ShowAtlasGraph);
             if (Settings.ShowAtlasGraph)
             {
                 ImGui.SameLine();
@@ -263,28 +263,28 @@ namespace Atlas2
                 if (Settings.AtlasGraphOutlines)
                     ImGui.SliderFloat(PluginText.Label("atlas.graph_outline_thickness", "Graph Outline Thickness", "graphOutlineThickness"),
                         ref Settings.AtlasGraphOutlineThickness, 0.5f, 6f, "%.1f px");
-                ImGui.SliderFloat(L("atlas.settings.graph_x_offset", "Graph X-Offset"), ref Settings.AtlasGraphOffsetX, -200f, 200f);
-                ImGui.SliderFloat(L("atlas.settings.graph_y_offset", "Graph Y-Offset"), ref Settings.AtlasGraphOffsetY, -200f, 200f);
+                ImGui.SliderFloat(Loc.Label("atlas.settings.graph_x_offset", "Graph X-Offset", "atlas2GraphXOffset"), ref Settings.AtlasGraphOffsetX, -200f, 200f);
+                ImGui.SliderFloat(Loc.Label("atlas.settings.graph_y_offset", "Graph Y-Offset", "atlas2GraphYOffset"), ref Settings.AtlasGraphOffsetY, -200f, 200f);
             }
 
-            if (ImGui.TreeNode(L("atlas.settings.uncharted_waters", "Uncharted Waters")))
+            if (ImGui.TreeNode(Loc.Label("atlas.settings.uncharted_waters", "Uncharted Waters", "atlas2UnchartedWaters")))
             {
-                ImGui.Checkbox(L("atlas.settings.uncharted_leylines", "Highlight hovered ship leylines"),
+                ImGui.Checkbox(Loc.Label("atlas.settings.uncharted_leylines", "Highlight hovered ship leylines", "atlas2ShowUnchartedLeylines"),
                     ref Settings.ShowUnchartedLeylines);
                 ImGuiHelper.ToolTip(L("atlas.settings.uncharted_leylines_tooltip",
                     "Highlights the atlas nodes and connections revealed by the hovered Uncharted Waters ship."));
                 if (Settings.ShowUnchartedLeylines)
                 {
-                    ImGui.ColorEdit4(L("atlas.settings.leylines_color", "Leyline Color"), ref Settings.UnchartedLeylineColor);
-                    ImGui.SliderFloat(L("atlas.settings.leylines_thickness", "Leyline Thickness"),
+                    ImGui.ColorEdit4(Loc.Label("atlas.settings.leylines_color", "Leyline Color", "atlas2LeylineColor"), ref Settings.UnchartedLeylineColor);
+                    ImGui.SliderFloat(Loc.Label("atlas.settings.leylines_thickness", "Leyline Thickness", "atlas2LeylineThickness"),
                         ref Settings.UnchartedLeylineThickness, 1f, 12f);
                 }
 
-                ImGui.Checkbox(L("atlas.settings.show_ships_in_fog", "Show ships in fog"), ref Settings.ShowShipsInFog);
+                ImGui.Checkbox(Loc.Label("atlas.settings.show_ships_in_fog", "Show ships in fog", "atlas2ShowShipsInFog"), ref Settings.ShowShipsInFog);
                 ImGuiHelper.ToolTip(L("atlas.settings.show_ships_in_fog_tooltip",
                     "Marks Uncharted Waters ships that the game is not currently rendering."));
                 if (Settings.ShowShipsInFog)
-                    ImGui.SliderFloat(L("atlas.settings.ship_icon_size", "Ship Icon Size"), ref Settings.ShipIconSize, 16f, 96f);
+                    ImGui.SliderFloat(Loc.Label("atlas.settings.ship_icon_size", "Ship Icon Size", "atlas2ShipIconSize"), ref Settings.ShipIconSize, 16f, 96f);
                 ImGui.TreePop();
             }
 
@@ -293,12 +293,12 @@ namespace Atlas2
             ImGuiHelper.ToolTip(L("atlas.show_hideout_window_hint", "Groups loaded player hideouts by reward. Select a hideout to draw a route from the nearest accessible map."));
             ImGui.Checkbox(Loc.Label("atlas.show_hideout_labels", "Show reward labels on hideouts", "Atlas2HideoutLabels"), ref Settings.ShowHideoutRewardLabels);
 
-            if (ImGui.TreeNode(L("atlas.settings.ritual_atlas_line", "Ritual Atlas Line")))
+            if (ImGui.TreeNode(Loc.Label("atlas.settings.ritual_atlas_line", "Ritual Atlas Line", "atlas2RitualAtlasLine")))
             {
-                ImGui.Checkbox(L("atlas.settings.predict_ritual_mods", "Predict Ritual mods"), ref Settings.ShowRitualPrediction);
+                ImGui.Checkbox(Loc.Label("atlas.settings.predict_ritual_mods", "Predict Ritual mods", "atlas2PredictRitualMods"), ref Settings.ShowRitualPrediction);
                 ImGuiHelper.ToolTip(L("atlas.settings.predict_ritual_mods_tooltip",
                     "Predicts the deterministic Rite modifiers for eligible Ritual-line routes."));
-                ImGui.Checkbox(L("atlas.settings.head_of_king_planner", "Head of the King planner"), ref Settings.ShowRitualPlanner);
+                ImGui.Checkbox(Loc.Label("atlas.settings.head_of_king_planner", "Head of the King planner", "atlas2HeadOfKingPlanner"), ref Settings.ShowRitualPlanner);
                 ImGuiHelper.ToolTip(L("atlas.settings.head_of_king_planner_tooltip",
                     "Lists and highlights Ritual routes and their predicted rewards while line mode is active."));
                 if (Settings.ShowRitualPlanner)
@@ -308,9 +308,9 @@ namespace Atlas2
 
             ImGui.SeparatorText(L("atlas.settings.layout_settings", "Layout Settings"));
             var nudge = Settings.AnchorNudge;
-            if (ImGui.SliderFloat2(L("atlas.settings.layout_nudge_px", "Layout Nudge (px)"), ref nudge, -60f, 60f))
+            if (ImGui.SliderFloat2(Loc.Label("atlas.settings.layout_nudge_px", "Layout Nudge (px)", "atlas2LayoutNudge"), ref nudge, -60f, 60f))
                 Settings.AnchorNudge = nudge;
-            ImGui.SliderFloat(L("atlas.settings.scale_multiplier", "Scale Multiplier"), ref Settings.ScaleMultiplier, 0.5f, 3.0f);
+            ImGui.SliderFloat(Loc.Label("atlas.settings.scale_multiplier", "Scale Multiplier", "atlas2ScaleMultiplier"), ref Settings.ScaleMultiplier, 0.5f, 3.0f);
 
             if (false && ImGui.TreeNode("Legacy Map Groups"))
             {
@@ -1640,13 +1640,13 @@ namespace Atlas2
                 if (open)
                 {
                     ImGui.Indent(16f);
-                    if (ImGui.SmallButton(L("atlas.settings.up", "Up")) && i > 0) MoveMapGroup(i, -1);
+                    if (ImGui.SmallButton(Loc.Label("atlas.settings.up", "Up", "atlas2CategoryUp")) && i > 0) MoveMapGroup(i, -1);
                     ImGui.SameLine();
-                    if (ImGui.SmallButton(L("atlas.settings.down", "Down")) && i + 1 < Settings.MapGroups.Count) MoveMapGroup(i, 1);
+                    if (ImGui.SmallButton(Loc.Label("atlas.settings.down", "Down", "atlas2CategoryDown")) && i + 1 < Settings.MapGroups.Count) MoveMapGroup(i, 1);
                     if (string.IsNullOrEmpty(category.BuiltInKey))
                     {
                         ImGui.SetNextItemWidth(260);
-                        ImGui.InputText(L("atlas.settings.category_name", "Category name"), ref category.Name, 256);
+                        ImGui.InputText(Loc.Label("atlas.settings.category_name", "Category name", "atlas2CategoryName"), ref category.Name, 256);
                     }
 
                     var targetNames = category.BuiltInTargets.Keys.ToList();
@@ -1664,12 +1664,12 @@ namespace Atlas2
                         ImGui.SameLine();
                         if (ImGui.SmallButton(Loc.Label("atlas.settings.remove_map", "Remove", $"map{j}"))) { category.Maps.RemoveAt(j); break; }
                     }
-                    if (ImGui.SmallButton(L("atlas.settings.add_map", "Add map"))) category.Maps.Add(string.Empty);
+                    if (ImGui.SmallButton(Loc.Label("atlas.settings.add_map", "Add map", "atlas2AddMap"))) category.Maps.Add(string.Empty);
 
                     if (string.IsNullOrEmpty(category.BuiltInKey))
                     {
                         ImGui.SameLine();
-                        if (ImGui.SmallButton(L("atlas.settings.delete_category", "Delete category")))
+                        if (ImGui.SmallButton(Loc.Label("atlas.settings.delete_category", "Delete category", "atlas2DeleteCategory")))
                         {
                             Settings.MapGroups.RemoveAt(i);
                             ImGui.Unindent(16f);
@@ -1686,7 +1686,7 @@ namespace Atlas2
 
             ImGui.InputTextWithHint("##newCategory", L("atlas.settings.new_category_name", "new category name"), ref Settings.GroupNameInput, 256);
             ImGui.SameLine();
-            if (ImGui.Button(L("atlas.settings.add_category", "Add category")) && !string.IsNullOrWhiteSpace(Settings.GroupNameInput))
+            if (ImGui.Button(Loc.Label("atlas.settings.add_category", "Add category", "atlas2AddCategory")) && !string.IsNullOrWhiteSpace(Settings.GroupNameInput))
             {
                 Settings.MapGroups.Add(new MapGroupSettings(Settings.GroupNameInput.Trim(), Settings.DefaultBackgroundColor, Settings.DefaultFontColor));
                 Settings.GroupNameInput = string.Empty;
