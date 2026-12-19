@@ -10,5 +10,10 @@
   "atlas.hideout_col_reward": "奖励",
   "atlas.hideout_col_count": "藏身处",
   "atlas.hideout_col_away": "相距地图数",
-  "plugin.description": "旧版异界图助手：按奖励分组显示玩家藏身处并规划路线。"
+  "plugin.description": "旧版异界图助手：按奖励分组显示玩家藏身处并规划路线。",
+  "atlas.graph_thickness": "星图连线粗细",
+  "atlas.graph_outlines": "星图连线描边",
+  "atlas.graph_outline_thickness": "星图连线描边粗细",
+  "atlas.path_outlines": "路径描边",
+  "atlas.path_outline_thickness": "路径描边粗细"
 }

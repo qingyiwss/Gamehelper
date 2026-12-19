@@ -1,8 +1,8 @@
 # GameHelper 简体中文版（zh-cn 分支）
 
-基于 [MordWraith/Gamehelper](https://github.com/MordWraith/Gamehelper) 的简体中文汉化分支，**只做简体中文**，不新增其他语言；除汉化外只有让 1.5.16 可用的适配修复（见「1.5.16 适配修复」）。
+基于 [MordWraith/Gamehelper](https://github.com/MordWraith/Gamehelper) 的简体中文汉化分支，**只做简体中文**，不新增其他语言；除汉化外只有让各版本可用的适配修复（见「版本适配修复」）。
 
-当前基线：上游 `v1.5.16`（`c98156f`）；完整差异统计见 `git diff --stat upstream/main HEAD`。
+当前基线：上游 `v1.5.21`（tag 指向 `73a3203`；上游的 csproj 版本号仍写 1.5.20）；完整差异统计见 `git diff --stat upstream/main HEAD`。
 
 ## 分支约定
 
@@ -33,28 +33,30 @@
 | `GameHelper/Settings/SettingsWindow.cs` | 插件名走 `PluginName()` 显示翻译（导航 / 页头 / 插件管理表 3 处） |
 | `Plugins/PickupHelper/PickupHelperCore.cs` | 类别勾选框只翻译显示文本，`##cat_{cat}` 仍用英文原值 |
 
-**不变量**：程序集名、目录名、`configs/plugins.json` 的键、`settings.txt` 里的类别原值、ImGui ID 全部保持英文——旧配置照常生效。
+**不变量**：程序集名、目录名、`configs/plugins.json` 的键、`settings.txt` 里的类别原值保持英文；`PickupHelper` 的类别 ID `##cat_{cat}` 仍用英文原值——旧配置照常生效。翻译后的普通控件标签会作为 ImGui ID 使用；只有显式带 `##id` 的控件保持英文 ID。
 
-另有 4 个原先没接本地化的插件（Autopot、Hiveblood、SimpleBars、StashValueByZx0）把硬编码 ImGui 字面量改走 `PluginText.T/F`，各自新增 `Localization/zh-CN.json`；`AutoHotKeyTrigger/Localization/zh-CN.json` 改了 1 条措辞。相对上游的全部差异是 44 个文件（25 个 `.cs`、17 个 `.json`、1 个 `.csproj`、1 个 `.md`）。
+另有 4 个原先没接本地化的插件（Autopot、Hiveblood、SimpleBars、StashValueByZx0）把硬编码 ImGui 字面量改走 `PluginText.T/F`，各自新增 `Localization/zh-CN.json`；`AutoHotKeyTrigger/Localization/zh-CN.json` 改了 1 条措辞。相对上游的全部差异是 46 个文件（25 个 `.cs`、19 个 `.json`、1 个 `.csproj`、1 个 `.md`）。
 
 ## 当前覆盖（2026-12-19 按源文件对账）
 
-核心 + 17 个带 `en-US.json` 的插件共 1266 键；`zh-CN.json` 与 `zh-CN.user.json` 合并后覆盖 1265 键，缺 1 键（`AutoHotKeyTrigger` 的 `debug.pause_menu`，回退英文）。
+核心 + 18 个带 `en-US.json` 的插件共 1431 键；`zh-CN.json` 与 `zh-CN.user.json` 合并后覆盖 1431 键，**缺 0 键**（1.5.21 新增的 165 键中官方 zh-CN 已覆盖 15 键；余下 150 键加上原先缺的 `AutoHotKeyTrigger` `debug.pause_menu`，已全部补进 `.user.json`）。
 
-叠加层文件（12 个 `zh-CN.user.json`，294 键）：
+叠加层文件（14 个 `zh-CN.user.json`，445 键）：
 
 | 位置 | 键数 |
 |---|---|
 | 核心（插件名 22 + 设置覆盖 5） | 27 |
 | StashUtility | 131 |
-| RunecraftHelper | 45 |
+| Atlas | 126 |
+| RunecraftHelper | 50 |
+| Conquerors | 26 |
 | LootValue | 20 |
-| PickupHelper（17 个拾取类别） | 17 |
+| PickupHelper（18 个拾取类别） | 18 |
+| Atlas2 | 17 |
 | LootTracker | 14 |
-| Atlas | 13 |
-| Atlas2 | 12 |
 | RitualWispAlert | 10 |
 | Radar | 3 |
+| AutoHotKeyTrigger | 1 |
 | PlayerBuffBar | 1 |
 | SekhemaHelper | 1 |
 
@@ -67,16 +69,17 @@
 | SimpleBars | 70 |
 | StashValueByZx0 | 21 |
 
-## 1.5.16 适配修复
+## 版本适配修复
 
-除汉化外，为了让分支在 1.5.16 上可用，还包含这些修复：
+除汉化外，为了让分支在各版本上可用，还包含这些修复（提交号随 rebase 会变，可用 `git log --oneline upstream/main..HEAD` 对照）：
 
-- `e5027c7` Atlas：插件自带的字体切换与运行中的 ThirdParty overlay 版本不兼容（`MissingFieldException`），改为不换字体并引用同一份 overlay 构建。
-- `597d30d` AutoHotKeyTrigger：配置里的 `$type` 在可回收 AssemblyLoadContext 下解析失败，改用插件程序集自己的 serialization binder；坏配置回退默认值。
-- `0f0d1b1` F9：只在 overlay 是前台窗口时才切换全部插件渲染。
-- `540d6c4` / `05f5691` Game States：诊断指针未命中状态表，并按当前游戏版本重扫特征码。
-- `7ced8e6` AHK 模板允许 1–5 号药剂槽；`d6c5710` 让插件加载上下文共享同一个 `ClickableTransparentOverlay`；`eaa303f` 删掉未用的 using。
-- 第一批 (`19430b8`) 还包含 controller-mode 的 viewport 修复与 LootTracker fallback。
+- `ca94a16` Atlas：插件自带的字体切换与运行中的 ThirdParty overlay 版本不兼容（`MissingFieldException`），改为不换字体并引用同一份 overlay 构建。
+- `31d8744` AutoHotKeyTrigger：配置里的 `$type` 在可回收 AssemblyLoadContext 下解析失败，改用插件程序集自己的 serialization binder；坏配置回退默认值。
+- `1af1d19` F9：只在 overlay 是前台窗口时才切换全部插件渲染。
+- `9f2910c` / `4da099d` Game States：诊断指针未命中状态表，并按当前游戏版本重扫特征码。
+- `a99d602` AHK 模板允许 1–5 号药剂槽；`7eb2b04` 让插件加载上下文共享同一个 `ClickableTransparentOverlay`；`1f131d4` 删掉未用的 using。
+- 第一批 (`0282c6a`) 还包含 controller-mode 的 viewport 修复与 LootTracker fallback。
+- 1.5.21 rebase 的冲突解法：`ImportantUiElements.cs` 保留上游新增的暂停菜单识别，同时接上 controller-mode 的 viewport 更新；`PickupHelperCore.cs` 的类别标签接上上游新增的 `assassin_coins`。
 
 ## 更新到上游新版本
 
@@ -87,7 +90,7 @@ git rebase upstream/main
 git push --force-with-lease origin zh-cn
 ```
 
-冲突通常落在 `SettingsWindow.cs` 的 `DrawNavigationItem(..., container.Name)` 那一行，解法是包一层 `PluginName(...)`。
+1.5.21 的冲突落在 `ImportantUiElements.cs`（上游暂停菜单识别 vs controller viewport）与 `PickupHelperCore.cs`（上游新类别 vs 类别标签翻译）；`SettingsWindow.cs` 已自动合并，之前在这里解过 `DrawNavigationItem(..., container.Name)` 要包一层 `PluginName(...)`。
 
 上游新增的 `en-US.json` 键不会自动翻译，需要补进对应的 `zh-CN.user.json`。
 

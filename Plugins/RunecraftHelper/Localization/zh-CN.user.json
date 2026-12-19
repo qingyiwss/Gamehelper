@@ -43,5 +43,10 @@
   "status.divine_rate": "1 神圣 = {0:F2} 崇高",
   "exp.grand_suffix": "  （宏伟）",
   "exp.base_grand": "宏伟",
-  "plugin.description": "在符文石巨碑面板上显示 poe.ninja 价格，并规划远征爆破路线。"
+  "plugin.description": "在符文石巨碑面板上显示 poe.ninja 价格，并规划远征爆破路线。",
+  "mono.price_currency": "价格货币",
+  "mono.currency_exalted": "崇高石",
+  "mono.currency_chaos": "混沌石",
+  "mono.currency_divine": "神圣石",
+  "mono.currency_no_rate": "poe.ninja 暂无此货币的汇率：在下一次价格刷新前，价格将保持以崇高石计价。"
 }
