@@ -39,16 +39,18 @@
 
 2026-12-19 再把三个插件（Atlas2、RunecraftHelper、StashUtility）剩余的玩家可见硬编码字面量改走 `PluginText` / `zh-CN.user.json` overlay，新增 175 条译名（含 1 条既有缺漏 `exp.monolith_min_sockets`），详见 `docs/specs/001-hardcoded-ui-zh-cn/`。相对上游的全部差异是 56 个文件（30 个 `.cs`、19 个 `.json`、1 个 `.csproj`、6 个 `.md`）。
 
-## 当前覆盖（2026-12-19 按源文件对账）
+2026-12-20 补 StashUtility 的**碑牌与界石词缀名**：`ModDatabase.cs` 里 `TabletMod` 93 条、`WaystoneMod` 34 条原本是数据层硬编码英文（不走 `en-US.json` 字典），现在渲染时用 `stashutility.tablet.mod.<Id>` / `stashutility.waystone.mod.<Id>` 查译名，命中不到回落原文；搜索框同时匹配中文名与英文 Id。顺带把碑牌分页标题与分页搜索提示也接进 `zh-CN.user.json`（`stashutility.tablet.category.<Id>`），免得出现「Search Abyss Tablet 词缀…」这种中英混排。珠宝词缀（`stashutility.jewel.mod.*`，690 条）仍是英文。
+
+## 当前覆盖（2026-12-20 按源文件对账）
 
 核心 + 18 个带 `en-US.json` 的插件共 1431 键；`zh-CN.json` 与 `zh-CN.user.json` 合并后覆盖 1431 键，**缺 0 键**（1.5.21 新增的 165 键中官方 zh-CN 已覆盖 15 键；余下 150 键加上原先缺的 `AutoHotKeyTrigger` `debug.pause_menu`，已全部补进 `.user.json`）。
 
-叠加层文件（14 个 `zh-CN.user.json`，620 键）：
+叠加层文件（14 个 `zh-CN.user.json`，747 键）：
 
 | 位置 | 键数 |
 |---|---|
 | 核心（插件名 22 + 设置覆盖 5） | 27 |
-| StashUtility | 171 |
+| StashUtility | 298 |
 | Atlas | 126 |
 | RunecraftHelper | 113 |
 | Atlas2 | 89 |

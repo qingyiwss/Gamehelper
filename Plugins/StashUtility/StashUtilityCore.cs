@@ -679,13 +679,12 @@ namespace StashUtility
                     {
                         ImGui.InputTextWithHint("##searchWaystone", PluginText.T("stashutility.search_database", "Search database..."), ref waystoneSearchTerm, 64);
                         var filtered = Data.ModDatabase.AllWaystoneMods
-                            .Where(m => m.Name.Contains(waystoneSearchTerm, StringComparison.OrdinalIgnoreCase) ||
-                                        m.Id.Contains(waystoneSearchTerm, StringComparison.OrdinalIgnoreCase))
+                            .Where(m => MatchesSearch(waystoneSearchTerm, WaystoneModLabel(m), m.Id))
                             .ToList();
 
                         foreach (var mod in filtered)
                         {
-                            if (ImGui.Selectable($"{mod.Name}##{mod.Id}"))
+                            if (ImGui.Selectable($"{WaystoneModLabel(mod)}##{mod.Id}"))
                             {
                                 if (!Settings.BadModPatterns.Contains(mod.Id) && !Settings.GoodModPatterns.Contains(mod.Id))
                                 {
@@ -806,8 +805,9 @@ namespace StashUtility
                         {
                             string tabName = tabletType;
                             string tabId = tabletType.Replace(" ", "");
+                            string tabTitle = PluginText.T($"stashutility.tablet.category.{tabId}", tabName);
 
-                            if (ImGui.BeginTabItem(PluginText.T($"stashutility.tablet.category.{tabId}", tabName)))
+                            if (ImGui.BeginTabItem(tabTitle))
                             {
                                 var profile = Settings.TabletProfiles[tabletType];
 
@@ -826,8 +826,8 @@ namespace StashUtility
 
                                 var tabMods = Data.ModDatabase.AllTabletMods.Where(filterFunc).ToList();
 
-                                ImGui.InputTextWithHint($"##search{tabId}", PluginText.F("stashutility.tablet.search_category", "Search {0} Mods...", tabName), ref tabletSearchTerm, 64);
-                                var filtered = tabMods.Where(m => m.Name.Contains(tabletSearchTerm, StringComparison.OrdinalIgnoreCase) || m.Id.Contains(tabletSearchTerm, StringComparison.OrdinalIgnoreCase)).ToList();
+                                ImGui.InputTextWithHint($"##search{tabId}", PluginText.F("stashutility.tablet.search_category", "Search {0} Mods...", tabTitle), ref tabletSearchTerm, 64);
+                                var filtered = tabMods.Where(m => MatchesSearch(tabletSearchTerm, TabletModLabel(m), m.Id)).ToList();
 
                                 var prefixes = filtered.Where(m => m.Affix == "prefix").ToList();
                                 var suffixes = filtered.Where(m => m.Affix == "suffix").ToList();
@@ -2655,7 +2655,7 @@ namespace StashUtility
                 string id = currentList[i];
                 var defW = Data.ModDatabase.AllWaystoneMods.FirstOrDefault(m => m.Id == id);
                 var defT = Data.ModDatabase.AllTabletMods.FirstOrDefault(m => m.Id == id);
-                string name = defW?.Name ?? defT?.Name ?? id;
+                string name = defW != null ? WaystoneModLabel(defW) : defT != null ? TabletModLabel(defT) : id;
 
                 ImGui.PushID(title + id);
                 if (ImGui.Button("X"))
@@ -3325,13 +3325,32 @@ namespace StashUtility
                 && !m.Id.Contains("Irradiated", StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>
+        ///     Localized display name for a tablet mod, falling back to the English database name.
+        /// </summary>
+        private string TabletModLabel(Models.TabletMod mod) =>
+            PluginText.T($"stashutility.tablet.mod.{mod.Id}", mod.Name);
+
+        /// <summary>
+        ///     Localized display name for a waystone mod, falling back to the English database name.
+        /// </summary>
+        private string WaystoneModLabel(Models.WaystoneMod mod) =>
+            PluginText.T($"stashutility.waystone.mod.{mod.Id}", mod.Name);
+
+        /// <summary>
+        ///     True when the search term matches either the localized label or the database id.
+        /// </summary>
+        private static bool MatchesSearch(string term, string localized, string id) =>
+            localized.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+            id.Contains(term, StringComparison.OrdinalIgnoreCase);
+
         private void DrawModConfigRow(TabletProfile profile, string tabId, Models.TabletMod mod)
         {
             bool isGood = profile.GoodModPatterns.Contains(mod.Id);
             bool isBad = profile.BadModPatterns.Contains(mod.Id);
             bool isGod = profile.GodModPatterns.Contains(mod.Id);
 
-            ImGui.TextWrapped(mod.Name.Replace("%", "%%"));
+            ImGui.TextWrapped(TabletModLabel(mod).Replace("%", "%%"));
 
             if (ImGui.Checkbox(PluginText.Label("stashutility.tablet.good", "Good", $"g_{tabId}_{mod.Id}"), ref isGood))
             {
