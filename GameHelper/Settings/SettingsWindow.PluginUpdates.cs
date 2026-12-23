@@ -415,7 +415,7 @@ namespace GameHelper.Settings
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted(name);
+            ImGui.TextUnformatted(PluginName(name));
             ImGui.TableNextColumn();
             ImGui.AlignTextToFramePadding();
             if (string.IsNullOrWhiteSpace(description))
