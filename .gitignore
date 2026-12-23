@@ -65,3 +65,4 @@ player_status_effect.txt
 .env
 update-signing.key
 update-signing.pub
+/out-full/

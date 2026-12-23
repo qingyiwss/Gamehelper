@@ -1,6 +1,6 @@
 # Spec 002 — 对齐上游 v1.5.24 并重整汉化资产
 
-状态：已确认（2026-12-23，D1/D2/D3/D4/D5 全部按「我的倾向」通过）
+状态：✅ 完成（2026-12-23；双层评审见 [review.md](review.md)，终判 SHIP WITH FIXES，3 条发现全为合并前既有代码，已记入该文件待单独处理）
 档位：L（跨主程式/仓库/插件三层，涉及 386 文件上游变更与 4 个插件目录被删）
 基线：本地 `zh-cn` = `609d2ec`（基于上游 `73a3203` v1.5.21）；上游 `upstream/main` = `45aa181`（v1.5.24）
 
@@ -51,3 +51,20 @@
 - A1 插件更新器以「整目录替换」方式安装插件（若是，插件目录内的 `zh-CN.user.json` 会在每次更新时丢失）。
 - A2 Atlas 1.0.11 官方 `zh-CN.json`（20,025 B）已覆盖全部玩家可见文本。
 - A3 各插件仓库 release 提供可直接下载的 zip，更新器能从 GitHub 拉取（本机 TUN 代理，GitHub 直连可用）。
+
+## 验收结果（2026-12-23 17:10）
+
+| 条目 | 结果 | 证据 |
+|---|---|---|
+| R1 | ✅ | 安装版标题 `Game Overlay 设置 [ v1.5.24 ]`、副标 `GameHelper v1.5.24 (Gordin 3.0.11)`；插件页有 `Add from GitHub` / `Check for updates`。**前提**：必须用非单档发布，单档下 `Assembly.Location` 为空会让 `Core.cs:112` 抛例外并退回 `Dev` |
+| R2 | ✅（有缺口） | `.user` 叠加层生效：设置窗、插件页、插件名均为中文。1.5.24 新增的更新器工具栏 64 键官方无 zh-CN，仍为英文（缺口已记入 ZH-CN.md） |
+| R3 | ⚠ 由 R3 原文 15 个改为 16 个 | `configs/plugins.json` 启用 16（Atlas 与 LootTracker 由官方仓库装入，旧版 Atlas2 与新 Atlas 声明 `conflicts: ["Atlas2"]`，已停用）。Atlas 1.0.11 / LootTracker 1.0.2 均载入，界面中文 |
+| R4 | ✅ | `git log upstream/main..HEAD` 18 笔全为本地提交，merge-base = `45aa181`，无 delete/modify 残留 |
+| R5 | ✅ | 5 个已移出插件目录清空；11 个 `.user.json` 共 494 键；ZH-CN.md 覆盖率按新文件集重算（1082 键 / 覆盖 927 / 缺 155）并与實檔逐键吻合 |
+| R6 | ✅ | `dotnet build GameOverlay.sln -c Release` 0 error；`out-full\Plugins` 19 个目录，与上游集合一致 |
+
+### 与 spec 原文的偏差（已裁定）
+
+- 非目标写「不新增汉化内容」，但 R3 要求 AutoPot 中文；实际交付保留了仓库里原有的 Autopot 68 / Hiveblood 31 / SimpleBars 70 键 `zh-CN.json`（这些在 1.5.21 之前就存在，不是本轮新增）。裁定：以 R3 为准，非目标的「不新增」理解为「不为 1.5.24 新功能补翻译」。
+- `OverlayLocalization.cs:246` 的 `_ => new[]{Lang, Lang + ".user"}` 让所有语言都支持 `.user` 叠加，不是 zh-CN 专属。裁定：这是叠加层的通用机制，文档已按「同名 `.user.json`」描述，不改代码。
+- `zh-CN.user.json` 中 `RitualHelper` / `RunecraftHelper` / `StashValueByZx0` 的 `plugin.name.*` 已无对应插件，程式会忽略；清理留待下次批量整理。
