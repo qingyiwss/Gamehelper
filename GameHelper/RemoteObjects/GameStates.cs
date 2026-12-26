@@ -9,6 +9,7 @@ namespace GameHelper.RemoteObjects
     using Coroutine;
     using CoroutineEvents;
     using GameOffsets.Objects;
+    using GameHelper.Ui;
     using ImGuiNET;
     using RemoteEnums;
     using States;
@@ -126,6 +127,7 @@ namespace GameHelper.RemoteObjects
                         Console.WriteLine(
                             $"[GameStates] Current state 0x{this.currentStateAddress.ToInt64():X} " +
                             "is absent from the configured state table; GameStateOffset may have shifted.");
+                        MemoryReadDiagnostics.RecordStateTableMiss(this.currentStateAddress, this.AllStates.Count);
                     }
                 }
             }

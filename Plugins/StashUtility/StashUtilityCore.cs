@@ -679,13 +679,12 @@ namespace StashUtility
                     {
                         ImGui.InputTextWithHint("##searchWaystone", PluginText.T("stashutility.search_database", "Search database..."), ref waystoneSearchTerm, 64);
                         var filtered = Data.ModDatabase.AllWaystoneMods
-                            .Where(m => m.Name.Contains(waystoneSearchTerm, StringComparison.OrdinalIgnoreCase) ||
-                                        m.Id.Contains(waystoneSearchTerm, StringComparison.OrdinalIgnoreCase))
+                            .Where(m => MatchesSearch(waystoneSearchTerm, WaystoneModLabel(m), m.Id))
                             .ToList();
 
                         foreach (var mod in filtered)
                         {
-                            if (ImGui.Selectable($"{mod.Name}##{mod.Id}"))
+                            if (ImGui.Selectable($"{WaystoneModLabel(mod)}##{mod.Id}"))
                             {
                                 if (!Settings.BadModPatterns.Contains(mod.Id) && !Settings.GoodModPatterns.Contains(mod.Id))
                                 {
@@ -806,8 +805,9 @@ namespace StashUtility
                         {
                             string tabName = tabletType;
                             string tabId = tabletType.Replace(" ", "");
+                            string tabTitle = PluginText.T($"stashutility.tablet.category.{tabId}", tabName);
 
-                            if (ImGui.BeginTabItem(PluginText.T($"stashutility.tablet.category.{tabId}", tabName)))
+                            if (ImGui.BeginTabItem(tabTitle))
                             {
                                 var profile = Settings.TabletProfiles[tabletType];
 
@@ -826,8 +826,8 @@ namespace StashUtility
 
                                 var tabMods = Data.ModDatabase.AllTabletMods.Where(filterFunc).ToList();
 
-                                ImGui.InputTextWithHint($"##search{tabId}", PluginText.F("stashutility.tablet.search_category", "Search {0} Mods...", tabName), ref tabletSearchTerm, 64);
-                                var filtered = tabMods.Where(m => m.Name.Contains(tabletSearchTerm, StringComparison.OrdinalIgnoreCase) || m.Id.Contains(tabletSearchTerm, StringComparison.OrdinalIgnoreCase)).ToList();
+                                ImGui.InputTextWithHint($"##search{tabId}", PluginText.F("stashutility.tablet.search_category", "Search {0} Mods...", tabTitle), ref tabletSearchTerm, 64);
+                                var filtered = tabMods.Where(m => MatchesSearch(tabletSearchTerm, TabletModLabel(m), m.Id)).ToList();
 
                                 var prefixes = filtered.Where(m => m.Affix == "prefix").ToList();
                                 var suffixes = filtered.Where(m => m.Affix == "suffix").ToList();
@@ -907,9 +907,9 @@ namespace StashUtility
 
                         foreach (var kvp in categories)
                         {
-                            if (ImGui.BeginTabItem(kvp.Key))
+                            string cat = kvp.Key;
+                            if (ImGui.BeginTabItem($"{JewelCategoryLabel(cat)}###{cat}"))
                             {
-                                string cat = kvp.Key;
                                 var allCatMods = Data.ModDatabase.AllJewelMods.Where(kvp.Value).ToList();
 
                                 if (!Settings.JewelCategoryGroups.TryGetValue(cat, out var groupList) || groupList == null)
@@ -933,7 +933,7 @@ namespace StashUtility
                                     SaveSettings();
                                 }
 
-                                if (ImGui.Button($"+ Add New Profile Group##add_group_{cat}"))
+                                if (ImGui.Button(PluginText.Label("stashutility.jewel.add_group", "+ Add New Profile Group", $"add_group_{cat}")))
                                 {
                                     groupList.Add(new StashUtility.Models.JewelGroup { Name = $"Profile Group {groupList.Count + 1}", MinMatchCount = 2 });
                                     SaveSettings();
@@ -945,14 +945,15 @@ namespace StashUtility
                                     var group = groupList[gIdx];
                                     ImGui.PushID($"Group_{cat}_{group.Id}");
 
-                                    string groupHeaderName = string.IsNullOrWhiteSpace(group.Name) ? $"Group {gIdx + 1}" : group.Name;
-                                    if (ImGui.CollapsingHeader($"{groupHeaderName} (Min Match: {group.MinMatchCount})##header_{group.Id}", ImGuiTreeNodeFlags.DefaultOpen))
+                                    string groupHeaderName = string.IsNullOrWhiteSpace(group.Name) ? PluginText.F("stashutility.jewel.default_group_name", "Group {0}", gIdx + 1) : group.Name;
+                                    string groupHeaderLabel = PluginText.F("stashutility.jewel.group_header", "{0} (Min Match: {1})", groupHeaderName, group.MinMatchCount);
+                                    if (ImGui.CollapsingHeader($"{groupHeaderLabel}##header_{group.Id}", ImGuiTreeNodeFlags.DefaultOpen))
                                     {
                                         ImGui.Indent(10f);
 
                                         string nameBuf = group.Name ?? string.Empty;
                                         ImGui.SetNextItemWidth(180f);
-                                        if (ImGui.InputText($"Group Name##name_{group.Id}", ref nameBuf, 50))
+                                        if (ImGui.InputText(PluginText.Label("stashutility.jewel.group_name", "Group Name", $"name_{group.Id}"), ref nameBuf, 50))
                                         {
                                             group.Name = nameBuf;
                                             SaveSettings();
@@ -961,7 +962,7 @@ namespace StashUtility
                                         ImGui.SameLine();
                                         ImGui.SetNextItemWidth(140f);
                                         int minMatch = group.MinMatchCount;
-                                        if (ImGui.SliderInt($"Min Match##min_{group.Id}", ref minMatch, 1, 4))
+                                        if (ImGui.SliderInt(PluginText.Label("stashutility.jewel.min_match", "Min Match", $"min_{group.Id}"), ref minMatch, 1, 4))
                                         {
                                             group.MinMatchCount = minMatch;
                                             SaveSettings();
@@ -970,7 +971,7 @@ namespace StashUtility
                                         if (groupList.Count > 1)
                                         {
                                             ImGui.SameLine();
-                                            if (ImGui.Button($"Delete Group##del_{group.Id}"))
+                                            if (ImGui.Button(PluginText.Label("stashutility.jewel.delete_group", "Delete Group", $"del_{group.Id}")))
                                             {
                                                 groupList.RemoveAt(gIdx);
                                                 SaveSettings();
@@ -991,7 +992,7 @@ namespace StashUtility
                                             : allCatMods.Where(m => m.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) || m.Id.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
 
                                         ImGui.SetNextItemWidth(220f);
-                                        if (ImGui.InputText($"Search Mod##search_{searchKey}", ref filter, 100))
+                                        if (ImGui.InputText(PluginText.Label("stashutility.jewel.search_mod", "Search Mod", $"search_{searchKey}"), ref filter, 100))
                                         {
                                             jewelCategorySearchTerms[searchKey] = filter;
                                             jewelCategorySelectedIndices[searchKey] = 0;
@@ -1003,7 +1004,7 @@ namespace StashUtility
                                             string comboLabel = matchingMods[selIdx].Name;
 
                                             ImGui.SetNextItemWidth(450f);
-                                            if (ImGui.BeginCombo($"Select Mod##combo_{searchKey}", comboLabel))
+                                            if (ImGui.BeginCombo(PluginText.Label("stashutility.jewel.select_mod", "Select Mod", $"combo_{searchKey}"), comboLabel))
                                             {
                                                 for (int i = 0; i < matchingMods.Count; i++)
                                                 {
@@ -1019,7 +1020,7 @@ namespace StashUtility
 
                                             ImGui.SameLine();
                                             var targetMod = matchingMods[selIdx];
-                                            if (ImGui.Button($"Add Mod##add_mod_{searchKey}"))
+                                            if (ImGui.Button(PluginText.Label("stashutility.jewel.add_mod", "Add Mod", $"add_mod_{searchKey}")))
                                             {
                                                 if (!group.ModPatternIds.Contains(targetMod.Id))
                                                 {
@@ -1030,13 +1031,13 @@ namespace StashUtility
                                         }
 
                                         // Active Mods List inside Group
-                                        ImGui.TextColored(new Vector4(0.4f, 0.8f, 1f, 1f), $"Active Group Modifiers ({group.ModPatternIds.Count}):");
+                                        ImGui.TextColored(new Vector4(0.4f, 0.8f, 1f, 1f), PluginText.F("stashutility.jewel.active_modifiers", "Active Group Modifiers ({0}):", group.ModPatternIds.Count));
                                         ImGui.BeginChild($"ActiveGroupMods_{searchKey}", new Vector2(0, 160), ImGuiChildFlags.Borders);
 
                                         var activeGroupMods = allCatMods.Where(m => group.ModPatternIds.Contains(m.Id)).ToList();
                                         if (activeGroupMods.Count == 0)
                                         {
-                                            ImGui.TextDisabled("No modifiers added to this group profile yet.");
+                                            ImGui.TextDisabled(PluginText.T("stashutility.jewel.no_modifiers", "No modifiers added to this group profile yet."));
                                         }
                                         else
                                         {
@@ -1059,7 +1060,7 @@ namespace StashUtility
 
                                                     float reqRoll = group.ModRequiredMinRolls[mod.Id];
                                                     int intRoll = (int)reqRoll;
-                                                    if (ImGui.SliderInt($"Req. Min Roll##min_{mod.Id}", ref intRoll, (int)mod.MinRoll, (int)mod.MaxRoll))
+                                                    if (ImGui.SliderInt(PluginText.Label("stashutility.jewel.req_min_roll", "Req. Min Roll", $"min_{mod.Id}"), ref intRoll, (int)mod.MinRoll, (int)mod.MaxRoll))
                                                     {
                                                         group.ModRequiredMinRolls[mod.Id] = (float)intRoll;
                                                         SaveSettings();
@@ -2654,7 +2655,7 @@ namespace StashUtility
                 string id = currentList[i];
                 var defW = Data.ModDatabase.AllWaystoneMods.FirstOrDefault(m => m.Id == id);
                 var defT = Data.ModDatabase.AllTabletMods.FirstOrDefault(m => m.Id == id);
-                string name = defW?.Name ?? defT?.Name ?? id;
+                string name = defW != null ? WaystoneModLabel(defW) : defT != null ? TabletModLabel(defT) : id;
 
                 ImGui.PushID(title + id);
                 if (ImGui.Button("X"))
@@ -3324,13 +3325,32 @@ namespace StashUtility
                 && !m.Id.Contains("Irradiated", StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>
+        ///     Localized display name for a tablet mod, falling back to the English database name.
+        /// </summary>
+        private string TabletModLabel(Models.TabletMod mod) =>
+            PluginText.T($"stashutility.tablet.mod.{mod.Id}", mod.Name);
+
+        /// <summary>
+        ///     Localized display name for a waystone mod, falling back to the English database name.
+        /// </summary>
+        private string WaystoneModLabel(Models.WaystoneMod mod) =>
+            PluginText.T($"stashutility.waystone.mod.{mod.Id}", mod.Name);
+
+        /// <summary>
+        ///     True when the search term matches either the localized label or the database id.
+        /// </summary>
+        private static bool MatchesSearch(string term, string localized, string id) =>
+            localized.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+            id.Contains(term, StringComparison.OrdinalIgnoreCase);
+
         private void DrawModConfigRow(TabletProfile profile, string tabId, Models.TabletMod mod)
         {
             bool isGood = profile.GoodModPatterns.Contains(mod.Id);
             bool isBad = profile.BadModPatterns.Contains(mod.Id);
             bool isGod = profile.GodModPatterns.Contains(mod.Id);
 
-            ImGui.TextWrapped(mod.Name.Replace("%", "%%"));
+            ImGui.TextWrapped(TabletModLabel(mod).Replace("%", "%%"));
 
             if (ImGui.Checkbox(PluginText.Label("stashutility.tablet.good", "Good", $"g_{tabId}_{mod.Id}"), ref isGood))
             {
@@ -3363,7 +3383,7 @@ namespace StashUtility
                 int intRoll = (int)requiredRoll;
                 ImGui.SetNextItemWidth(150f);
                 string formatStr = mod.Name.Contains("%") ? "%d%%" : "%d";
-                if (ImGui.SliderInt($"Req. Min Roll##min_{tabId}_{mod.Id}", ref intRoll, (int)mod.MinRoll, (int)mod.MaxRoll, formatStr))
+                if (ImGui.SliderInt(PluginText.Label("stashutility.tablet.req_min_roll", "Req. Min Roll", $"min_{tabId}_{mod.Id}"), ref intRoll, (int)mod.MinRoll, (int)mod.MaxRoll, formatStr))
                 {
                     profile.ModRequiredMinRolls[mod.Id] = (float)intRoll;
                     SaveSettings();
@@ -3372,5 +3392,18 @@ namespace StashUtility
             }
             ImGui.Separator();
         }
+
+        private string JewelCategoryLabel(string category) => category switch
+        {
+            "Sapphire" => PluginText.T("stashutility.jewel.category.sapphire", "Sapphire"),
+            "Ruby" => PluginText.T("stashutility.jewel.category.ruby", "Ruby"),
+            "Emerald" => PluginText.T("stashutility.jewel.category.emerald", "Emerald"),
+            "Diamond" => PluginText.T("stashutility.jewel.category.diamond", "Diamond"),
+            "Time-Lost Sapphire" => PluginText.T("stashutility.jewel.category.time_lost_sapphire", "Time-Lost Sapphire"),
+            "Time-Lost Ruby" => PluginText.T("stashutility.jewel.category.time_lost_ruby", "Time-Lost Ruby"),
+            "Time-Lost Emerald" => PluginText.T("stashutility.jewel.category.time_lost_emerald", "Time-Lost Emerald"),
+            "Time-Lost Diamond" => PluginText.T("stashutility.jewel.category.time_lost_diamond", "Time-Lost Diamond"),
+            _ => category
+        };
     }
 }

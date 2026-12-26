@@ -1,4 +1,4 @@
-﻿namespace Atlas2
+namespace Atlas2
 {
     using GameHelper;
     using GameHelper.Plugin;
@@ -67,32 +67,34 @@
         // (map id, biome, completed/accessible state, content badges) is cached and refreshed on
         // an interval instead; each frame we only read the node's UiElementBase for a live screen
         // position (so panning/zoom stay exact) and draw the nodes that are actually on-screen.
-        private struct NodeData
+        private sealed class NodeData
         {
-            public int Index;
-            public IntPtr Address;
-            public StdTuple2D<int> GridPosition;
+            public AtlasMapNode Source;
+            public List<ContentInfo> Flags;
+            public List<ContentInfo> Contents;
+            public int Index => Source.Index;
+            public IntPtr Address => Source.Address;
+            public StdTuple2D<int> GridPosition => Source.GridPosition;
             public List<StdTuple2D<int>> ConnectedGridPositions;
-            public string InternalId;       // internal map id (e.g. "MapUniqueReactor_04"), locale-independent
+            public string InternalId => Source.MapId;       // internal map id (e.g. "MapUniqueReactor_04"), locale-independent
             public string MapName;          // normalized display name
-            public byte BiomeId;
+            public byte BiomeId => Source.BiomeId;
             public AtlasNodeState State;
-            public int BadgeCount;
-            public List<string> RawContents;
-            public List<string> ContentDisplay;    // merged, de-duped MAPPED content names (tokens + badges)
-            public List<string> ContentDisplayAll; // same, but also includes raw hex for unmapped values (debug)
+            public int BadgeCount => Source.BadgeCount;
+            public IReadOnlyList<string> RawContents => Source.ContentNames;
+            public IReadOnlyList<string> ContentDisplay;    // merged, de-duped MAPPED content names (tokens + badges)
+            public IReadOnlyList<string> ContentDisplayAll; // same, but also includes raw hex for unmapped values (debug)
             public List<string> ContentIcons;
             public string Type;             // "normal" or "unique"
             public List<string> Tags;       // e.g. "lineage", "arbiter"
             public bool Drawable;
         }
         private readonly List<NodeData> nodeCache = new();
-        private int cacheFrameCounter = int.MaxValue;   // force refresh on first frame
+        private int cacheFrameCounter;
         private int cachedAtlasCount = -1;
         private const int CacheRefreshFrames = 20;       // rebuild static data ~3×/sec at 60fps
 
-        // Cached routing graph — the node graph doesn't change while the
-        // atlas is open, so rebuild only with the node cache.
+        // Content-only changes can reuse the routing graph and shortest paths.
         private Dictionary<StdTuple2D<int>, List<StdTuple2D<int>>> cachedRouteGraph;
         private HashSet<StdTuple2D<int>> cachedAccessible;
         private Dictionary<StdTuple2D<int>, StdTuple2D<int>> cachedBfsTree;
@@ -143,6 +145,7 @@
 
             LoadBiomeMap();
             LoadContentMap();
+            nodeCache.Clear(); // Categories depend on the loaded content overrides.
         }
 
         public override void SaveSettings()
@@ -158,15 +161,17 @@
         public override void DrawSettings()
         {
             #region SettingsUI
-            ImGui.SeparatorText("Search Maps");
-            ImGui.InputTextWithHint("Search Map", "You can search multiple maps at once using a comma separator ','", ref Settings.SearchQuery, 256);
+            ImGui.SeparatorText(L("atlas.settings.search_maps", "Search Maps"));
+            ImGui.InputTextWithHint(Loc.Label("atlas.settings.search_map", "Search Map", "atlas2SearchMap"),
+                L("atlas.settings.search_hint", "You can search multiple maps at once using a comma separator ','"),
+                ref Settings.SearchQuery, 256);
             ImGui.SameLine();
-            if (ImGui.SmallButton("Clear"))
+            if (ImGui.SmallButton(Loc.Label("atlas.settings.clear", "Clear", "atlas2ClearSearch")))
                 Settings.SearchQuery = string.Empty;
-            ImGui.SeparatorText("Show shortest path to");
+            ImGui.SeparatorText(L("atlas.settings.show_shortest_path_to", "Show shortest path to"));
             DrawUnifiedCategories();
 
-            ImGui.SliderFloat("Path Thickness", ref Settings.PathLineThickness, 1.0f, 8.0f);
+            ImGui.SliderFloat(Loc.Label("atlas.settings.path_thickness", "Path Thickness", "atlas2PathThickness"), ref Settings.PathLineThickness, 1.0f, 8.0f);
             ImGui.Checkbox(PluginText.Label("atlas.path_outlines", "Outline Paths", "pathOutlines"),
                 ref Settings.PathOutlines);
             ImGui.SameLine();
@@ -175,31 +180,35 @@
                 ImGui.SliderFloat(PluginText.Label("atlas.path_outline_thickness", "Path Outline Thickness", "pathOutlineThickness"),
                     ref Settings.PathOutlineThickness, 0.5f, 6f, "%.1f px");
 
-            ImGui.SeparatorText("Atlas Settings");
-            ImGui.Checkbox("Hide Completed Maps", ref Settings.HideCompletedMaps);
-            ImGui.Checkbox("Hide Not Accessible Maps", ref Settings.HideNotAccessibleMaps);
-            ImGui.Checkbox("Show Map Counts", ref Settings.ShowMapCounts);
-            ImGuiHelper.ToolTip("Draw connected-node and badge counts under each map label on the Atlas.");
-            ImGui.Checkbox("Show Content", ref Settings.ShowContent);
-            ImGuiHelper.ToolTip("Draw the node's content under each map label, using the known names.");
+            ImGui.SeparatorText(L("atlas.settings.atlas_settings", "Atlas Settings"));
+            ImGui.Checkbox(Loc.Label("atlas.settings.hide_completed_maps", "Hide Completed Maps", "atlas2HideCompletedMaps"), ref Settings.HideCompletedMaps);
+            ImGui.Checkbox(Loc.Label("atlas.settings.hide_not_accessible_maps", "Hide Not Accessible Maps", "atlas2HideNotAccessibleMaps"), ref Settings.HideNotAccessibleMaps);
+            ImGui.Checkbox(Loc.Label("atlas.settings.show_map_counts", "Show Map Counts", "atlas2ShowMapCounts"), ref Settings.ShowMapCounts);
+            ImGuiHelper.ToolTip(L("atlas.settings.show_map_counts_tooltip",
+                "Draw connected-node and badge counts under each map label on the Atlas."));
+            ImGui.Checkbox(Loc.Label("atlas.settings.show_content", "Show Content", "atlas2ShowContent"), ref Settings.ShowContent);
+            ImGuiHelper.ToolTip(L("atlas.settings.show_content_tooltip",
+                "Draw the node's content under each map label, using the known names."));
             ImGui.SameLine();
-            ImGui.Checkbox("Show Node Index (debug/RE)", ref Settings.ShowNodeIndex);
+            ImGui.Checkbox(Loc.Label("atlas.settings.show_node_index", "Show Node Index (debug/RE)", "atlas2ShowNodeIndex"), ref Settings.ShowNodeIndex);
             if (Settings.ShowContent)
             {
                 ImGui.Indent();
-                ImGui.Checkbox("Show Content Icons", ref Settings.ShowContentIcons);
+                ImGui.Checkbox(Loc.Label("atlas.settings.show_content_icons", "Show Content Icons", "atlas2ShowContentIcons"), ref Settings.ShowContentIcons);
                 if (Settings.ShowContentIcons)
-                    ImGui.SliderFloat("Content Icon Size", ref Settings.ContentIconSize, 16f, 64f);
-                ImGui.Checkbox("Debug Content", ref Settings.ShowContentDebug);
-                ImGuiHelper.ToolTip("Also show unmapped content as its raw 0x value (for identifying new content).");
+                    ImGui.SliderFloat(Loc.Label("atlas.settings.content_icon_size", "Content Icon Size", "atlas2ContentIconSize"), ref Settings.ContentIconSize, 16f, 64f);
+                ImGui.Checkbox(Loc.Label("atlas.settings.debug_content", "Debug Content", "atlas2DebugContent"), ref Settings.ShowContentDebug);
+                ImGuiHelper.ToolTip(L("atlas.settings.debug_content_tooltip",
+                    "Also show unmapped content as its raw 0x value (for identifying new content)."));
                 ImGui.Unindent();
             }
-            ImGui.Checkbox("Show Biome Border", ref Settings.ShowBiomeBorder);
+            ImGui.Checkbox(Loc.Label("atlas.settings.show_biome_border", "Show Biome Border", "atlas2ShowBiomeBorder"), ref Settings.ShowBiomeBorder);
             if (Settings.ShowBiomeBorder)
-                if (ImGui.TreeNode("Biome Settings"))
+                if (ImGui.TreeNode(Loc.Label("atlas.settings.biome_settings", "Biome Settings", "atlas2BiomeSettings")))
                 {
                     ImGui.SetNextItemWidth(180);
-                    ImGui.SliderFloat("Biome Border Thickness", ref Settings.BiomeBorderThickness, 1.0f, 6.0f);
+                    ImGui.SliderFloat(Loc.Label("atlas.settings.biome_border_thickness", "Biome Border Thickness", "atlas2BiomeBorderThickness"),
+                        ref Settings.BiomeBorderThickness, 1.0f, 6.0f);
 
                     if (ImGui.BeginTable("split", 3))
                     {
@@ -224,14 +233,16 @@
 
                             var border = ov.BorderColor ?? info.BdColor;
                             ImGui.SameLine();
-                            ColorSwatch($"Border Color##Biome{id}", ref border);
+                            ColorSwatch(Loc.Label("atlas.settings.border_color", "Border Color", $"Biome{id}"), ref border);
                             if (!ColorsEqual(border, ov.BorderColor ?? info.BdColor))
                             {
                                 ov.BorderColor = border;
                                 ApplyBiomeOverrides();
                             }
 
-                            var label = string.IsNullOrWhiteSpace(info.Label) ? $"Biome {id}" : info.Label;
+                            var label = string.IsNullOrWhiteSpace(info.Label)
+                                ? Loc.F("atlas.settings.biome_fallback", "Biome {0}", id)
+                                : info.Label;
                             ImGui.SameLine();
                             ImGui.Text(label);
                         }
@@ -241,7 +252,7 @@
                     ImGui.TreePop();
                 }
 
-            ImGui.Checkbox("Show Atlas Graph", ref Settings.ShowAtlasGraph);
+            ImGui.Checkbox(Loc.Label("atlas.settings.show_atlas_graph", "Show Atlas Graph", "atlas2ShowAtlasGraph"), ref Settings.ShowAtlasGraph);
             if (Settings.ShowAtlasGraph)
             {
                 ImGui.SameLine();
@@ -255,24 +266,28 @@
                 if (Settings.AtlasGraphOutlines)
                     ImGui.SliderFloat(PluginText.Label("atlas.graph_outline_thickness", "Graph Outline Thickness", "graphOutlineThickness"),
                         ref Settings.AtlasGraphOutlineThickness, 0.5f, 6f, "%.1f px");
-                ImGui.SliderFloat("Graph X-Offset", ref Settings.AtlasGraphOffsetX, -200f, 200f);
-                ImGui.SliderFloat("Graph Y-Offset", ref Settings.AtlasGraphOffsetY, -200f, 200f);
+                ImGui.SliderFloat(Loc.Label("atlas.settings.graph_x_offset", "Graph X-Offset", "atlas2GraphXOffset"), ref Settings.AtlasGraphOffsetX, -200f, 200f);
+                ImGui.SliderFloat(Loc.Label("atlas.settings.graph_y_offset", "Graph Y-Offset", "atlas2GraphYOffset"), ref Settings.AtlasGraphOffsetY, -200f, 200f);
             }
 
-            if (ImGui.TreeNode("Uncharted Waters"))
+            if (ImGui.TreeNode(Loc.Label("atlas.settings.uncharted_waters", "Uncharted Waters", "atlas2UnchartedWaters")))
             {
-                ImGui.Checkbox("Highlight hovered ship leylines", ref Settings.ShowUnchartedLeylines);
-                ImGuiHelper.ToolTip("Highlights the atlas nodes and connections revealed by the hovered Uncharted Waters ship.");
+                ImGui.Checkbox(Loc.Label("atlas.settings.uncharted_leylines", "Highlight hovered ship leylines", "atlas2ShowUnchartedLeylines"),
+                    ref Settings.ShowUnchartedLeylines);
+                ImGuiHelper.ToolTip(L("atlas.settings.uncharted_leylines_tooltip",
+                    "Highlights the atlas nodes and connections revealed by the hovered Uncharted Waters ship."));
                 if (Settings.ShowUnchartedLeylines)
                 {
-                    ImGui.ColorEdit4("Leyline Color", ref Settings.UnchartedLeylineColor);
-                    ImGui.SliderFloat("Leyline Thickness", ref Settings.UnchartedLeylineThickness, 1f, 12f);
+                    ImGui.ColorEdit4(Loc.Label("atlas.settings.leylines_color", "Leyline Color", "atlas2LeylineColor"), ref Settings.UnchartedLeylineColor);
+                    ImGui.SliderFloat(Loc.Label("atlas.settings.leylines_thickness", "Leyline Thickness", "atlas2LeylineThickness"),
+                        ref Settings.UnchartedLeylineThickness, 1f, 12f);
                 }
 
-                ImGui.Checkbox("Show ships in fog", ref Settings.ShowShipsInFog);
-                ImGuiHelper.ToolTip("Marks Uncharted Waters ships that the game is not currently rendering.");
+                ImGui.Checkbox(Loc.Label("atlas.settings.show_ships_in_fog", "Show ships in fog", "atlas2ShowShipsInFog"), ref Settings.ShowShipsInFog);
+                ImGuiHelper.ToolTip(L("atlas.settings.show_ships_in_fog_tooltip",
+                    "Marks Uncharted Waters ships that the game is not currently rendering."));
                 if (Settings.ShowShipsInFog)
-                    ImGui.SliderFloat("Ship Icon Size", ref Settings.ShipIconSize, 16f, 96f);
+                    ImGui.SliderFloat(Loc.Label("atlas.settings.ship_icon_size", "Ship Icon Size", "atlas2ShipIconSize"), ref Settings.ShipIconSize, 16f, 96f);
                 ImGui.TreePop();
             }
 
@@ -281,22 +296,24 @@
             ImGuiHelper.ToolTip(L("atlas.show_hideout_window_hint", "Groups loaded player hideouts by reward. Select a hideout to draw a route from the nearest accessible map."));
             ImGui.Checkbox(Loc.Label("atlas.show_hideout_labels", "Show reward labels on hideouts", "Atlas2HideoutLabels"), ref Settings.ShowHideoutRewardLabels);
 
-            if (ImGui.TreeNode("Ritual Atlas Line"))
+            if (ImGui.TreeNode(Loc.Label("atlas.settings.ritual_atlas_line", "Ritual Atlas Line", "atlas2RitualAtlasLine")))
             {
-                ImGui.Checkbox("Predict Ritual mods", ref Settings.ShowRitualPrediction);
-                ImGuiHelper.ToolTip("Predicts the deterministic Rite modifiers for eligible Ritual-line routes.");
-                ImGui.Checkbox("Head of the King planner", ref Settings.ShowRitualPlanner);
-                ImGuiHelper.ToolTip("Lists and highlights Ritual routes and their predicted rewards while line mode is active.");
+                ImGui.Checkbox(Loc.Label("atlas.settings.predict_ritual_mods", "Predict Ritual mods", "atlas2PredictRitualMods"), ref Settings.ShowRitualPrediction);
+                ImGuiHelper.ToolTip(L("atlas.settings.predict_ritual_mods_tooltip",
+                    "Predicts the deterministic Rite modifiers for eligible Ritual-line routes."));
+                ImGui.Checkbox(Loc.Label("atlas.settings.head_of_king_planner", "Head of the King planner", "atlas2HeadOfKingPlanner"), ref Settings.ShowRitualPlanner);
+                ImGuiHelper.ToolTip(L("atlas.settings.head_of_king_planner_tooltip",
+                    "Lists and highlights Ritual routes and their predicted rewards while line mode is active."));
                 if (Settings.ShowRitualPlanner)
                     DrawRewardWeightsTable();
                 ImGui.TreePop();
             }
 
-            ImGui.SeparatorText("Layout Settings");
+            ImGui.SeparatorText(L("atlas.settings.layout_settings", "Layout Settings"));
             var nudge = Settings.AnchorNudge;
-            if (ImGui.SliderFloat2("Layout Nudge (px)", ref nudge, -60f, 60f))
+            if (ImGui.SliderFloat2(Loc.Label("atlas.settings.layout_nudge_px", "Layout Nudge (px)", "atlas2LayoutNudge"), ref nudge, -60f, 60f))
                 Settings.AnchorNudge = nudge;
-            ImGui.SliderFloat("Scale Multiplier", ref Settings.ScaleMultiplier, 0.5f, 3.0f);
+            ImGui.SliderFloat(Loc.Label("atlas.settings.scale_multiplier", "Scale Multiplier", "atlas2ScaleMultiplier"), ref Settings.ScaleMultiplier, 0.5f, 3.0f);
 
             if (false && ImGui.TreeNode("Legacy Map Groups"))
             {
@@ -410,7 +427,7 @@
 
             if (++cacheFrameCounter >= CacheRefreshFrames || cachedAtlasCount != atlasCount || nodeCache.Count == 0)
             {
-                this.RefreshNodeCache(atlasUi, atlasCount);
+                this.RefreshNodeCache(atlasCount);
                 cacheFrameCounter = 0;
             }
 
@@ -420,27 +437,25 @@
 
             // Screen positions change per frame (panning), but the graph
             // topology is cached with the node cache (~3×/sec).
+            bool ritualLineMode = Read<byte>(atlasUi.Address + PanelLineModeOffset) != 0;
+            bool preview = ritualLineMode && Settings.ShowRitualPrediction;
+            StdTuple2D<int>? hover = null;
+            var mouse = ImGui.GetMousePos();
             var allCenters = new Dictionary<StdTuple2D<int>, Vector2>(nodeCache.Count);
             foreach (var nd in nodeCache)
             {
                 var nu = atlasUi[nd.Index];
                 if (nu == null) continue;
-                allCenters[nd.GridPosition] = nu.Position + nu.Size * 0.5f;
+                var position = nu.Position;
+                var size = nu.Size;
+                allCenters[nd.GridPosition] = position + size * 0.5f;
+                if (preview && hover == null && nd.State == AtlasNodeState.AccessibleNow &&
+                    mouse.X >= position.X && mouse.X <= position.X + size.X &&
+                    mouse.Y >= position.Y && mouse.Y <= position.Y + size.Y && !ritualBlocked.Contains(nd.GridPosition))
+                    hover = nd.GridPosition;
             }
 
-            bool ritualLineMode = Read<byte>(atlasUi.Address + PanelLineModeOffset) != 0;
-            ritualHoverGrid = nodeCache.Where(node => node.State == AtlasNodeState.AccessibleNow)
-                .Select(node => (Node: node, Ui: atlasUi[node.Index]))
-                .Where(entry => entry.Ui != null && ImGui.GetMousePos().X >= entry.Ui.Position.X &&
-                    ImGui.GetMousePos().X <= entry.Ui.Position.X + entry.Ui.Size.X &&
-                    ImGui.GetMousePos().Y >= entry.Ui.Position.Y &&
-                    ImGui.GetMousePos().Y <= entry.Ui.Position.Y + entry.Ui.Size.Y)
-                .Select(entry => (StdTuple2D<int>?)entry.Node.GridPosition).FirstOrDefault();
-            ritualPredictions = ritualLineMode && Settings.ShowRitualPrediction
-                ? BuildRitualPredictions(atlasUi.Address)
-                : EmptyRitualPredictions;
-            if (ritualLineMode && Settings.ShowRitualPlanner)
-                BuildPlannerChains(atlasUi.Address);
+            UpdateRitualLines(ritualLineMode ? atlasUi.Address : IntPtr.Zero, hover);
 
             var towers = new HashSet<string>(
                 Settings.MapGroups
@@ -683,12 +698,10 @@
                     float nextRowTopY = drawPosition.Y + textSize.Y + (4f * uiScale);
                     float rowGap = 4f * uiScale;
 
-                    CategorizeContents(nd.RawContents, MapTags, MapPlain, out var flags, out var contents);
-
                     if (Settings.ShowMapBadges)
-                        DrawSquares(drawList, flags, labelCenterX, ref nextRowTopY, rowGap, uiScale);
+                        DrawSquares(drawList, nd.Flags, labelCenterX, ref nextRowTopY, rowGap, uiScale);
 
-                    DrawSquares(drawList, contents, labelCenterX, ref nextRowTopY, rowGap, uiScale);
+                    DrawSquares(drawList, nd.Contents, labelCenterX, ref nextRowTopY, rowGap, uiScale);
 
                     if (Settings.ShowMapCounts)
                     {
@@ -780,20 +793,37 @@
             }
         }
 
-        // Rebuild the per-node static-data cache (map id / biome / state / content names). This is
-        // the expensive pass (pointer chains + wide-string reads per node), so it runs only on an
-        // interval — not every frame. Positions are NOT cached here; they're read live each frame.
-        private void RefreshNodeCache(UiElementBase atlasUi, int atlasCount)
+        // Incremental refresh inspired by yokkenUA/Atlas (9132769).
+        // Core publishes fresh immutable snapshots. Compare the fields we consume, including
+        // live badge data and links, so a change at the same address still invalidates the cache.
+        private static bool SameRoute(AtlasMapNode a, AtlasMapNode b) =>
+            a.Index == b.Index && a.Address == b.Address && a.MapId == b.MapId &&
+            a.State == b.State && a.GridPosition.Equals(b.GridPosition) &&
+            a.ConnectedGridPositions.SequenceEqual(b.ConnectedGridPositions);
+
+        private static bool SameContent(AtlasMapNode a, AtlasMapNode b) =>
+            a.BiomeId == b.BiomeId && a.BadgeCount == b.BadgeCount &&
+            a.ContentNames.SequenceEqual(b.ContentNames) &&
+            a.BadgeContentIds.SequenceEqual(b.BadgeContentIds) &&
+            a.ContentTokens.SequenceEqual(b.ContentTokens);
+
+        private void RefreshNodeCache(int atlasCount)
         {
-            nodeCache.Clear();
-            hideouts.Clear();
+            int count = 0;
+            bool rebuildRoutes = cachedAtlasCount != atlasCount || nodeCache.Count == 0;
             foreach (var map in Core.States.InGameStateObject.GameUi.AtlasMaps)
             {
                 if (map.Index < 0 || map.Index >= atlasCount)
                     continue;
 
-                if (map.PlayerHideout is { } hideout)
-                    hideouts.Add(new HideoutEntry(map.Index, map.GridPosition, hideout));
+                var previous = count < nodeCache.Count ? nodeCache[count].Source : null;
+                if (previous == null || !SameRoute(previous, map) || previous.PlayerHideout != map.PlayerHideout)
+                    rebuildRoutes = true;
+                else if (SameContent(previous, map))
+                {
+                    count++;
+                    continue;
+                }
 
                 var mapName = NormalizeName(map.DisplayName);
                 var hasGraphIdentity = map.ConnectedGridPositions.Count > 0;
@@ -801,20 +831,18 @@
                 if (string.IsNullOrWhiteSpace(mapName) && hasGraphIdentity)
                     mapName = $"Unknown Map [{map.Index}]";
 
-                nodeCache.Add(new NodeData
+                var display = map.GetContentDisplayNames(includeUnmapped: false);
+                CategorizeContents(map.ContentNames, display, out var flags, out var contents);
+                var node = new NodeData
                 {
-                    Index = map.Index,
-                    Address = map.Address,
-                    GridPosition = map.GridPosition,
+                    Source = map,
+                    Flags = flags,
+                    Contents = contents,
                     ConnectedGridPositions = map.ConnectedGridPositions.ToList(),
-                    InternalId = map.MapId,
                     MapName = mapName,
-                    BiomeId = map.BiomeId,
                     State = ToAtlasNodeState(map.State),
-                    BadgeCount = map.BadgeCount,
-                    RawContents = map.ContentNames.ToList(),
-                    ContentDisplay = map.GetContentDisplayNames(includeUnmapped: false).ToList(),
-                    ContentDisplayAll = map.GetContentDisplayNames(includeUnmapped: true).ToList(),
+                    ContentDisplay = display,
+                    ContentDisplayAll = map.GetContentDisplayNames(includeUnmapped: true),
                     ContentIcons = map.Badges.Concat<object>(map.Effects)
                         .Select(content => content switch
                         {
@@ -826,18 +854,37 @@
                     Type = map.Type ?? "normal",
                     Tags = map.Tags.ToList(),
                     Drawable = drawable,
-                });
+                };
+                if (count < nodeCache.Count) nodeCache[count] = node;
+                else nodeCache.Add(node);
+                count++;
+            }
+
+            if (count < nodeCache.Count)
+            {
+                nodeCache.RemoveRange(count, nodeCache.Count - count);
+                rebuildRoutes = true;
             }
             cachedAtlasCount = atlasCount;
+            if (!rebuildRoutes)
+                return;
 
-            // Rebuild the routing graph + BFS tree. The node topology
-            // doesn't change while the atlas is open, so this runs at
-            // the same cadence as the node cache (~3×/sec at 60 fps).
+            ritualPredSig = null;
+            plannerSig = null;
+            ritualBlocked.Clear();
+            ritualGridNames.Clear();
+            hideouts.Clear();
             cachedRouteGraph = new Dictionary<StdTuple2D<int>, List<StdTuple2D<int>>>();
             cachedAccessible = new HashSet<StdTuple2D<int>>();
             var routingExcluded = new HashSet<StdTuple2D<int>>();
             foreach (var nd in nodeCache)
             {
+                if (BlocksRitual(nd))
+                    ritualBlocked.Add(nd.GridPosition);
+                if (nd.Drawable)
+                    ritualGridNames[nd.GridPosition] = nd.MapName;
+                if (nd.Source.PlayerHideout is { } hideout)
+                    hideouts.Add(new HideoutEntry(nd.Index, nd.GridPosition, hideout));
                 cachedRouteGraph[nd.GridPosition] = nd.ConnectedGridPositions;
                 if (RoutingExcludedMaps.Contains(nd.InternalId))
                     routingExcluded.Add(nd.GridPosition); // never a start/pass-through (still a valid target)
@@ -1349,21 +1396,27 @@
             return Core.States.InGameStateObject.GameUi.RightPanel.IsVisible;
         }
 
-        private static void CategorizeContents(IEnumerable<string> raws,
-            Dictionary<string, ContentInfo> tagMap,
-            Dictionary<string, ContentInfo> plainMap,
+        private static void CategorizeContents(IReadOnlyList<string> raws, IReadOnlyList<string> display,
             out List<ContentInfo> flags,
             out List<ContentInfo> contents)
         {
             flags = [];
             contents = [];
+            // The same boss may be present in both a UI badge and a stat token.
+            // Use the tier resolved by core once, including for token-only nodes.
+            var bossKey = display.Contains("Pinnacle Map Boss") ? "PinnacleMapBoss"
+                : display.Contains("Deadly Map Boss") ? "DeadlyMapBoss"
+                : display.Contains("Powerful Map Boss") ? "PowerfulMapBoss" : null;
+            if (bossKey != null && MapTags.TryGetValue(bossKey, out var boss) && boss.Show)
+                flags.Add(boss);
+
             foreach (var raw in raws)
             {
                 if (string.IsNullOrWhiteSpace(raw))
                     continue;
 
-                var info = MatchContent(NormalizeName(raw), tagMap, plainMap);
-                if (info is null || !info.Show)
+                var info = MatchContent(NormalizeName(raw), MapTags, MapPlain);
+                if (info is null || !info.Show || (bossKey != null && info == MapTags.GetValueOrDefault("PowerfulMapBoss")))
                     continue;
 
                 if (info.IsFlag) flags.Add(info);
@@ -1463,7 +1516,8 @@
         {
             return !node.Tags.Exists(tag => string.Equals(tag, "arbiter", StringComparison.OrdinalIgnoreCase)) &&
                    HasAtlasContent(node, "Corruption") &&
-                   HasAtlasContent(node, "Powerful Map Boss");
+                   (HasAtlasContent(node, "Powerful Map Boss") || node.ContentDisplay.Contains("Deadly Map Boss") ||
+                    node.ContentDisplay.Contains("Pinnacle Map Boss"));
         }
 
         private static ContentInfo MatchContent(string contentName,
@@ -1565,6 +1619,44 @@
             ImGui.Text(label);
         }
 
+        private string CategoryDisplayName(MapGroupSettings category)
+        {
+            if (string.IsNullOrEmpty(category.BuiltInKey))
+                return category.Name;
+
+            return category.BuiltInKey switch
+            {
+                "search" => L("atlas.category.search", "Search"),
+                "lineage" => L("atlas.category.lineage", "Lineage Maps"),
+                "corrupted_nexus" => L("atlas.category.corrupted_nexus", "Corrupted Nexus"),
+                "grand_mirror" => L("atlas.category.grand_mirror", "Grand Mirror"),
+                "atlas_progression" => L("atlas.category.atlas_progression", "Atlas Progression"),
+                "quests" => L("atlas.category.quests", "Quests"),
+                "ritual" => L("atlas.category.ritual", "Ritual"),
+                "breach" => L("atlas.category.breach", "Breach"),
+                "expedition" => L("atlas.category.expedition", "Expedition"),
+                "abyss" => L("atlas.category.abyss", "Abyss"),
+                "temple" => L("atlas.category.temple", "Temple"),
+                "arbiter" => L("atlas.category.arbiter", "Citadels"),
+                "towers" => L("atlas.category.towers", "Towers"),
+                "good" => L("atlas.category.good", "Good"),
+                "unique" => L("atlas.category.unique", "Unique Maps"),
+                "special" => L("atlas.category.special", "Special"),
+                _ => category.Name,
+            };
+        }
+
+        private string BuiltInTargetDisplay(string target)
+        {
+            return target switch
+            {
+                "Current search query" => L("atlas.settings.target_current_search_query", "Current search query"),
+                "Corrupted Nexus content" => L("atlas.settings.target_corrupted_nexus_content", "Corrupted Nexus content"),
+                "Grand Mirror content" => L("atlas.settings.target_grand_mirror_content", "Grand Mirror content"),
+                _ => target,
+            };
+        }
+
         private void DrawUnifiedCategories()
         {
             for (int i = 0; i < Settings.MapGroups.Count; i++)
@@ -1574,48 +1666,50 @@
                 ImGui.Checkbox("##route", ref category.DrawPath);
                 ImGui.SameLine();
                 ColorSwatch("##pathText", ref category.FontColor);
-                ImGuiHelper.ToolTip("Node-text color. The path automatically uses the more colorful of the text and background colors.");
+                ImGuiHelper.ToolTip(L("atlas.settings.node_text_color_tooltip",
+                    "Node-text color. The path automatically uses the more colorful of the text and background colors."));
                 ImGui.SameLine();
                 ColorSwatch("##background", ref category.BackgroundColor);
-                ImGuiHelper.ToolTip("Node background color. The path automatically uses the more colorful of the text and background colors.");
+                ImGuiHelper.ToolTip(L("atlas.settings.node_background_color_tooltip",
+                    "Node background color. The path automatically uses the more colorful of the text and background colors."));
                 ImGui.SameLine();
                 ImGui.SetNextItemWidth(75);
                 ImGui.SliderInt("##hops", ref category.MaxHops, 1, 200);
                 ImGui.SameLine();
-                bool open = ImGui.TreeNode($"{category.Name}##category");
+                bool open = ImGui.TreeNode($"{CategoryDisplayName(category)}##category");
                 if (open)
                 {
                     ImGui.Indent(16f);
-                    if (ImGui.SmallButton("Up") && i > 0) MoveMapGroup(i, -1);
+                    if (ImGui.SmallButton(Loc.Label("atlas.settings.up", "Up", "atlas2CategoryUp")) && i > 0) MoveMapGroup(i, -1);
                     ImGui.SameLine();
-                    if (ImGui.SmallButton("Down") && i + 1 < Settings.MapGroups.Count) MoveMapGroup(i, 1);
+                    if (ImGui.SmallButton(Loc.Label("atlas.settings.down", "Down", "atlas2CategoryDown")) && i + 1 < Settings.MapGroups.Count) MoveMapGroup(i, 1);
                     if (string.IsNullOrEmpty(category.BuiltInKey))
                     {
                         ImGui.SetNextItemWidth(260);
-                        ImGui.InputText("Category name", ref category.Name, 256);
+                        ImGui.InputText(Loc.Label("atlas.settings.category_name", "Category name", "atlas2CategoryName"), ref category.Name, 256);
                     }
 
                     var targetNames = category.BuiltInTargets.Keys.ToList();
                     foreach (var target in targetNames)
                     {
                         bool enabled = category.BuiltInTargets[target];
-                        if (ImGui.Checkbox($"{target}##fixed", ref enabled)) category.BuiltInTargets[target] = enabled;
+                        if (ImGui.Checkbox($"{BuiltInTargetDisplay(target)}##fixed", ref enabled)) category.BuiltInTargets[target] = enabled;
                     }
 
                     for (int j = 0; j < category.Maps.Count; j++)
                     {
                         var map = category.Maps[j];
                         ImGui.SetNextItemWidth(260);
-                        if (ImGui.InputTextWithHint($"##map{j}", "map name", ref map, 256)) category.Maps[j] = map;
+                        if (ImGui.InputTextWithHint($"##map{j}", L("atlas.settings.map_name_hint", "map name"), ref map, 256)) category.Maps[j] = map;
                         ImGui.SameLine();
-                        if (ImGui.SmallButton($"Remove##map{j}")) { category.Maps.RemoveAt(j); break; }
+                        if (ImGui.SmallButton(Loc.Label("atlas.settings.remove_map", "Remove", $"map{j}"))) { category.Maps.RemoveAt(j); break; }
                     }
-                    if (ImGui.SmallButton("Add map")) category.Maps.Add(string.Empty);
+                    if (ImGui.SmallButton(Loc.Label("atlas.settings.add_map", "Add map", "atlas2AddMap"))) category.Maps.Add(string.Empty);
 
                     if (string.IsNullOrEmpty(category.BuiltInKey))
                     {
                         ImGui.SameLine();
-                        if (ImGui.SmallButton("Delete category"))
+                        if (ImGui.SmallButton(Loc.Label("atlas.settings.delete_category", "Delete category", "atlas2DeleteCategory")))
                         {
                             Settings.MapGroups.RemoveAt(i);
                             ImGui.Unindent(16f);
@@ -1630,9 +1724,9 @@
                 ImGui.PopID();
             }
 
-            ImGui.InputTextWithHint("##newCategory", "new category name", ref Settings.GroupNameInput, 256);
+            ImGui.InputTextWithHint("##newCategory", L("atlas.settings.new_category_name", "new category name"), ref Settings.GroupNameInput, 256);
             ImGui.SameLine();
-            if (ImGui.Button("Add category") && !string.IsNullOrWhiteSpace(Settings.GroupNameInput))
+            if (ImGui.Button(Loc.Label("atlas.settings.add_category", "Add category", "atlas2AddCategory")) && !string.IsNullOrWhiteSpace(Settings.GroupNameInput))
             {
                 Settings.MapGroups.Add(new MapGroupSettings(Settings.GroupNameInput.Trim(), Settings.DefaultBackgroundColor, Settings.DefaultFontColor));
                 Settings.GroupNameInput = string.Empty;

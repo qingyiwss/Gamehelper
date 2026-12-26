@@ -1,4 +1,4 @@
-// <copyright file="MemoryReadDiagnostics.cs" company="None">
+﻿// <copyright file="MemoryReadDiagnostics.cs" company="None">
 // Copyright (c) None. All rights reserved.
 // </copyright>
 
@@ -35,6 +35,10 @@ public static class MemoryReadDiagnostics
 {
     private const int MaxTrackedAddressesPerKey = 1024;
     private static readonly ConcurrentDictionary<string, FailureStat> Stats = new();
+
+    private static long stateTableMisses;
+    private static long lastStateTableMissAddress;
+    private static int knownStateCount;
 
     private static DateTime lastUpdate = DateTime.MinValue;
     private static List<DiagnosticRow> cachedRows = [];
@@ -75,6 +79,20 @@ public static class MemoryReadDiagnostics
         }
     }
 
+    /// <summary>
+    ///     Counts a game-state pointer that did not match the configured state table. This is a
+    ///     read that succeeded but landed on an unexpected address, which a pure read-failure
+    ///     statistic cannot show, so it gets its own line in the report.
+    /// </summary>
+    /// <param name="address">The state pointer read from the game.</param>
+    /// <param name="states">How many state addresses the offset table currently knows.</param>
+    public static void RecordStateTableMiss(IntPtr address, int states)
+    {
+        Interlocked.Increment(ref stateTableMisses);
+        Interlocked.Exchange(ref lastStateTableMissAddress, address.ToInt64());
+        knownStateCount = states;
+    }
+
     private static IEnumerator<Wait> RenderWindow()
     {
         while (true)
@@ -97,6 +115,8 @@ public static class MemoryReadDiagnostics
                         Stats.Clear();
                         cachedRows = [];
                         lastActionMessage = string.Empty;
+                        Interlocked.Exchange(ref stateTableMisses, 0);
+                        Interlocked.Exchange(ref lastStateTableMissAddress, 0);
                     }
 
                     if (ImGui.MenuItem("Copy to Clipboard"))
@@ -120,6 +140,14 @@ public static class MemoryReadDiagnostics
 
                 long grandTotal = cachedRows.Sum(r => r.Total);
                 ImGui.Text($"Distinct call sites: {cachedRows.Count}    Total failed reads: {grandTotal}");
+                var misses = Interlocked.Read(ref stateTableMisses);
+                if (misses > 0)
+                {
+                    ImGui.Text(
+                        $"Game state table misses: {misses}    Last state ptr: 0x{Interlocked.Read(ref lastStateTableMissAddress):X}    " +
+                        $"Known states: {knownStateCount}");
+                }
+
                 if (!string.IsNullOrEmpty(lastActionMessage))
                 {
                     ImGui.SameLine();
@@ -239,6 +267,14 @@ public static class MemoryReadDiagnostics
         var sb = new StringBuilder();
         sb.AppendLine($"# Memory Read Diagnostics — {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         sb.AppendLine($"# Distinct call sites: {rows.Count}, Total failed reads: {rows.Sum(r => r.Total)}");
+        var misses = Interlocked.Read(ref stateTableMisses);
+        if (misses > 0)
+        {
+            sb.AppendLine(
+                $"# Game state table misses: {misses}, last state ptr: 0x{Interlocked.Read(ref lastStateTableMissAddress):X}, " +
+                $"known states: {knownStateCount}");
+        }
+
         sb.AppendLine("# Verdict guide: high Unique + low Max/Addr => races; low Unique + high Max/Addr => likely structural.");
         sb.AppendLine("Total\tUnique\tMax/Addr\tVerdict\tLastSeen(s)\tCaller(Type)\tTopAddresses");
         foreach (var r in rows)

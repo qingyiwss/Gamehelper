@@ -1,0 +1,22 @@
+{
+  "diagnostics.slots.left_panel": "左侧面板（仓库）",
+  "diagnostics.slots.rejected": "被排除的候选={0}（最多显示 {1}）",
+  "diagnostics.slots.right_panel": "右侧面板（背包）",
+  "diagnostics.slots.ritual_rewards": "仪式奖励",
+  "diagnostics.slots.summary": "UI 元素={0}  非零 +0x{1:X}={2}  唯一指针={3}  有效物品={4}  已定价={5}  可见={6}  滚动视图={7}  滚动 Y={8:0.0}",
+  "diagnostics.slots.window_title": "LootValue 格子诊断",
+  "settings.hide_slot_prices_on_hover": "悬停物品时隐藏物品面板估值",
+  "settings.show_inventory_overlay": "在背包物品上显示估值",
+  "settings.show_ritual_overlay": "在仪式奖励上显示估值",
+  "settings.show_currency_exchange_overlay": "在通货兑换中显示持有堆叠的估值",
+  "settings.show_stash_overlay": "在仓库物品上显示估值",
+  "settings.slot_diagnostics": "物品面板格子诊断",
+  "settings.slot_font_scale": "仓库/背包字体缩放",
+  "settings.slot_horizontal_offset": "仓库/背包水平偏移",
+  "settings.slot_rescan_interval": "仓库/背包重扫间隔（毫秒）",
+  "settings.slot_rescan_interval.tooltip": "缓存的格子估值每帧绘制；面板遍历与定价按此间隔执行。",
+  "settings.slot_vertical_offset": "仓库/背包垂直偏移",
+  "status.loading_provider": "正在从 {0} 加载...",
+  "status.switching_provider": "正在切换到 {0}...",
+  "status.automatic_fallback": "自动回落已启用：{0}"
+}

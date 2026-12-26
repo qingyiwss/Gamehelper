@@ -26,7 +26,7 @@ namespace AutoHotKeyTrigger.ProfileManager.Templates
             ImGui.Text(AhkText.T("template.flask_not_active", "Player does not have effect of flask"));
             ImGui.SameLine();
             ImGui.SetNextItemWidth(ImGui.GetFontSize() * 3);
-            ImGui.DragInt("##FlaskEffectFlaskSlot", ref flaskSlot, 0.02f, 1, 2);
+            ImGui.DragInt("##FlaskEffectFlaskSlot", ref flaskSlot, 0.02f, 1, 5);
             ImGui.SameLine();
             return ImGui.Button(AhkText.Label("button.add", "Add", "FlaskEffect")) ? $"!Flasks.Flask{flaskSlot}.Active" : string.Empty;
         }

@@ -1,8 +1,16 @@
-﻿namespace GameOffsets
+namespace GameOffsets
 {
     public struct StaticOffsetsPatterns
     {
         public static readonly Pattern GameCullSizeFallback = new("GameCullSize", "48 8D 55 7F 2B 05 ^ ?? ?? ?? ??");
+
+        /// <summary>
+        ///     'Game States' signature that matches the current PoE2 build. The allocator size it
+        ///     passes moved from 0x148 to 0x150 but is wildcarded here because it is not part of the
+        ///     RIP-relative reference; the surrounding instructions are unchanged.
+        /// </summary>
+        public static readonly Pattern GameStatesCurrentBuild =
+            new("Game States", "48 39 2D ^ ?? ?? ?? ?? 0F 85 ?? ?? ?? ?? B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B F8 48 89 44 24 50");
 
         /// <summary>
         /// To find these patterns in Ghidra press S.
