@@ -2,14 +2,14 @@
 
 基于 [MordWraith/Gamehelper](https://github.com/MordWraith/Gamehelper) 的简体中文汉化分支，**只做简体中文**，不新增其他语言；除汉化外只有让各版本可用的适配修复（见「版本适配修复」）。
 
-当前基线：上游 `v1.5.24`（`45aa181`，`GameHelper Dev (Gordin 3.0.11)`）；`zh-cn` 相对上游是 49 个文件、+1802/−300（`git diff --stat 45aa181...HEAD`）。合并方式自 1.5.24 起从 rebase 改为 **merge**（见「更新到上游新版本」）。
+当前基线：上游 `v1.5.25`（`07b15eb`，`GameHelper Dev (Gordin 3.0.12)`）；`zh-cn` 相对上游是 51 个文件、+1922/−300（`git diff --stat upstream/main...HEAD`）。合并方式自 1.5.24 起从 rebase 改为 **merge**（见「更新到上游新版本」）。
 
 ## 分支约定
 
 | 分支 | 用途 | 规则 |
 |---|---|---|
 | `main` | 官方同步 | 与上游**完全一致**，从不提交本地改动（fast-forward 跟随） |
-| `zh-cn` | 汉化发布 | 上游每个版本后 rebase 过去，只保留汉化提交 |
+| `zh-cn` | 汉化发布 | 上游每个版本后 merge 进来（1.5.24 起，不再 rebase），只保留汉化与适配提交 |
 
 ## 汉化方式：.user.json 叠加层
 
@@ -41,9 +41,9 @@
 
 2026-12-20 补 StashUtility 的**碑牌与界石词缀名**：`ModDatabase.cs` 里 `TabletMod` 93 条、`WaystoneMod` 34 条原本是数据层硬编码英文（不走 `en-US.json` 字典），现在渲染时用 `stashutility.tablet.mod.<Id>` / `stashutility.waystone.mod.<Id>` 查译名，命中不到回落原文；搜索框同时匹配中文名与英文 Id。顺带把碑牌分页标题与分页搜索提示也接进 `zh-CN.user.json`（`stashutility.tablet.category.<Id>`），免得出现「Search Abyss Tablet 词缀…」这种中英混排。珠宝词缀（`stashutility.jewel.mod.*`，690 条）仍是英文。
 
-## 当前覆盖（2026-12-23 按 1.5.24 源文件对账）
+## 当前覆盖（2026-12-26 按 1.5.25 源文件对账）
 
-核心 + 15 个带 `en-US.json` 的插件共 **1082 键**；`zh-CN.json` 与 `zh-CN.user.json` 合并后覆盖 **927 键**，缺 155：
+核心 + 15 个带 `en-US.json` 的插件共 **1087 键**；`zh-CN.json` 与 `zh-CN.user.json` 合并后覆盖 **932 键**，缺 155（1.5.25 的 `LootValue` 新增 5 键，上游 `zh-CN.json` 已自带译文，缺键数不变）：
 
 | 缺口 | 键数 | 说明 |
 |---|---|---|
@@ -67,7 +67,14 @@
 | PlayerBuffBar | 1 |
 | SekhemaHelper | 1 |
 
-`.user.json` 里另有 280 个键在 1.5.24 的 `en-US.json` 已找不到（StashUtility 167、Atlas2 73、核心 22、PickupHelper 17、SekhemaHelper 1）——上游删改或改成数据驱动，程式只忽略、不报错，暂未清理。StashUtility 的 167 个孤儿多是 `tablet.mod.*` / `waystone.mod.*`：这类键本来就不在 `en-US.json`（走 `ModDatabase` 的 Id 查表），由 `stashutility.tablet.mod.<Id>` 在渲染时取，所以不算失效。
+`.user.json` 里另有 280 个键在 1.5.25 的 `en-US.json` 已找不到（StashUtility 167、Atlas2 73、核心 22、PickupHelper 17、SekhemaHelper 1）——上游删改或改成数据驱动，程式只忽略、不报错，暂未清理。StashUtility 的 167 个孤儿多是 `tablet.mod.*` / `waystone.mod.*`：这类键本来就不在 `en-US.json`（走 `ModDatabase` 的 Id 查表），由 `stashutility.tablet.mod.<Id>` 在渲染时取，所以不算失效。
+
+### 1.5.25 带来的变化
+
+- 上游 1 个提交（`07b15eb Gordin Sync`），46 个文件、+31834/−30844；大头是数据表（`RemoteEnums/GameStats.cs`、`Animation.cs`）与 `LootValue`（商店价格、仓库页总价、千位简写）。
+- `LootValue` 新增 5 个 `en-US` 键（`settings.show_stash_tab_total`、`settings.min_stash_total`、`settings.compact_values`、`diagnostics.slots.shop`、`settings.show_shop_overlay`），上游 `zh-CN.json` 已带译文，无需补 `.user.json`。
+- 核心 `en-US.json` 只改了 `settings.about.version` 的值（`For PoE2 1.0.1`，`zh-CN.json` 同步为 `适用于 PoE2 1.0.1`）。
+- 无新插件、无删除插件；本分支启用的 `Autopot`、`Hiveblood`、`SimpleBars` 的 `zh-CN.json` 未被上游改动。
 
 ### 1.5.24 带来的结构性变化
 
@@ -104,19 +111,18 @@
 - 第一批 (`0282c6a`) 还包含 controller-mode 的 viewport 修复与 LootTracker fallback。
 - 1.5.21 的冲突解法：`ImportantUiElements.cs` 保留上游新增的暂停菜单识别，同时接上 controller-mode 的 viewport 更新；`PickupHelperCore.cs` 的类别标签接上上游新增的 `assassin_coins`。
 - 1.5.24 merge 的冲突解法：`PManager.cs` 取上游新结构，只补回 `GetForegroundWindow` 与 F9 前台判定；`ImportantUiElements.cs` 取上游，重放 controller-mode 视埠补丁；`SettingsWindow.cs` 取上游新插件表，补回 `PluginName()` 并接到 `SettingsWindow.PluginUpdates.cs` 的插件名列。
+- 1.5.25 merge（`b7d6a6f`）：`merge-tree` 预演无冲突；双方同改的 `ImportantUiElements.cs`、`SettingsWindow.cs` 自动合并后已核对——相对 `upstream/main` 只剩本地 hunk（controller-mode 视埠补丁、`PluginName()` 显示名），无冲突解法。首次按 `gamehelper-upstream-merge` skill 全流程执行。
 
 ## 更新到上游新版本
 
-1.5.24 起改用 **merge**（上游重写了插件加载器与设置窗，rebase 会反复重解同一批冲突）：
+全流程见 skill `gamehelper-upstream-merge`（`D:\aicode\nixiangpoe\.dsh\skills\gamehelper-upstream-merge\SKILL.md`）：预检 → `git merge upstream/main --no-ff` → 解冲突（核心 `.cs` 以上游为底重放本地 hunk；官方语言包取上游；本地只在 `zh-CN.user.json`）→ `git clean -xfdq` → 构建 → publish + Plugins → 覆盖率/本地化校验 → 备份并安装到 `D:\poetools\gameh` → 验证 → 更新本文档与 README。
 
 ```bash
-git fetch upstream
+git fetch upstream --tags
 git checkout zh-cn
 git merge upstream/main --no-ff
-git push --force-with-lease origin zh-cn   # 首次从 rebase 转 merge 时需要
+git push origin zh-cn
 ```
-
-1.5.24 的衝突落在 `PManager.cs`、`ImportantUiElements.cs`、`SettingsWindow.cs` 三个 `.cs`，另有 7 个「本機改過、上游刪掉」的插件目錄（`Atlas`、`LootTracker`、`RunecraftHelper`、`StashValueByZx0` 等）用 `git rm -r` 接受上游刪除。解完後 `git clean -xfdq` 清掉舊 `bin/` 殘留，否則 `Plugins/` 輸出目錄會有 25 個而不是 20 個。
 
 上游新增的 `en-US.json` 键不会自动翻译，需要补进对应的 `zh-CN.user.json`。
 
@@ -128,7 +134,7 @@ dotnet publish GameHelper/GameHelper.csproj -c Release -r win-x64 \
   -p:SelfContained=true -p:IncludeNativeLibrariesForSelfExtract=true \
   -p:GenerateDocumentationFile=false -p:DebugType=none \
   "-p:ApplicationManifest=D:\aicode\nixiangpoe\packaging\app-asinvoker.manifest" -o out-full
-robocopy GameHelper/bin/Release/net10.0-windows/win-x64/Plugins out/Plugins /MIR
+robocopy GameHelper/bin/Release/net10.0-windows/win-x64/Plugins out-full/Plugins /MIR
 ```
 
 **不要加 `-p:PublishSingleFile=true`**：单档发布下 `Assembly.GetExecutingAssembly().Location` 是空字符串，`GameHelper/Core.cs:112` 的 `FileVersionInfo` 会抛例外并回落成 `Dev`，标题就变成 `Game Overlay 设置 [ Dev ]`。上游 zip 也是非单档布局（`out-full` 208 个文件 / 192.8 MB）。
